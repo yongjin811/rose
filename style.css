@@ -183,3 +183,7 @@ h3{padding-left:10px;position:relative}h3::before{content:"";position:absolute;l
 .letter.go .fl .in{opacity:1;transition:opacity 0s .22s}.letter.go .fl>svg:first-child{opacity:0;transition:opacity 0s .22s}
 .door:has(.ph) .dt{left:50%;right:auto;width:min(80%,310px);transform:translateX(-50%);bottom:6.5%;padding:20px 12px 22px;box-sizing:border-box;border-radius:14px;background:linear-gradient(#fffcf7f2,#fbf0e8f2);border:1px solid #d9b777;box-shadow:inset 0 0 0 4px #fffcf7,inset 0 0 0 5px #e4cfa8,0 10px 24px #6b3a4633}.door:has(.ph) .dt p{margin:4px 0 14px}.door:has(.ph) .wr{width:min(56vw,236px)}
 .talk:not(.pick){background-size:cover;background-position:50% 55%}
+.eye2.tk{bottom:92px}
+.iosapp .top,.iosapp .head{height:70px;padding-top:28px;background:linear-gradient(#ecd5d3,#f5e4e1 40%,#ebd2cf)}.iosapp .guide,.iosapp .talk{padding-top:28px}
+.rib{position:absolute;left:0;top:12px;background:var(--deep);color:#fff;font:600 14px/30px var(--serif);letter-spacing:.06em;padding:0 16px 0 12px;border-radius:0 15px 15px 0;box-shadow:0 3px 8px #6b3a4633}
+.ware{position:absolute;right:10px;top:12px;width:92px;background:#fffdfa;border:1px solid #d9b777;border-radius:12px;padding:14px 6px 7px;text-align:center;box-shadow:var(--sh)}.ware i{position:absolute;top:5px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#ecd5d3;box-shadow:inset 0 1px 2px #6b3a4666}.ware svg{width:66px;height:66px;margin:0 auto}.ware b{display:block;font:600 15px/1.3 var(--serif);color:var(--deep)}.ware small{font-size:12.5px;color:var(--soft)}

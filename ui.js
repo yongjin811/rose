@@ -260,7 +260,7 @@
   function sewView() {
     const w = W.w, base = { mary: 0 }, look = Object.assign({ shoe: ['mary', 'plain', 'choco'] }, ['top', 'outer'].includes(W.slot) ? { bottom: ['pleat', 'plain', 'cream'] } : W.slot === 'bottom' ? { top: ['tee', 'plain', 'white'] } : {}, { [W.slot]: w });
     const p = S.mkCloth({ style: w[0], fabric: w[1], color: w[2] });
-    return `<div class="stage room" ${S.has && S.has('boudoir') ? `style="background-image:url(${S.src('boudoir')})"` : ''}><div class="dw"><i class="sh"></i>${S.dollSvg('squirrel', look)}</div><div class="say"><b>${wName(w)}</b><span>每件成本 ${money(p.cost)}</span></div></div>${picker(W.slot, w)}<div class="foot"><button class="pill p" data-a="sewok">決定款式</button></div>`;
+    return `<div class="stage room" ${S.has && S.has('boudoir') ? `style="background-image:url(${S.src('boudoir')})"` : ''}><div class="dw"><i class="sh"></i>${S.dollSvg('squirrel', look)}</div><div class="rib">做新衣服來賣</div><div class="ware"><i></i>${S.clothSvg(w)}<b>4 件</b><small>成本 ${money(p.cost * 4)}</small></div><div class="say"><b>${wName(w)}</b><span>每件成本 ${money(p.cost)}</span></div></div>${picker(W.slot, w)}<div class="foot"><button class="pill p" data-a="sewok">做 4 件，去定價</button></div>`;
   }
   const pearls = (n) => { const k = Math.max(1, Math.round(n / 20)); return `<span class="prl" aria-label="穿搭 ${n} 分">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</span>`; };
   function wearView() {
@@ -268,7 +268,7 @@
     return `<div class="stage room ${big ? 'solo' : ''}" ${S.has && S.has('boudoir') ? `style="background-image:url(${S.src('boudoir')})"` : ''}><div class="dw" data-a="pat"><i class="sh"></i>${S.dollSvg(d.sp, w)}</div>
       ${big ? '' : `<div class="who">${Object.keys(S.DOLLS).map((k) => `<button data-a="doll" data-v="${k}" class="${U.doll === k ? 'on' : ''}" aria-label="${S.DOLLS[k].name}">${S.dollSvg(S.DOLLS[k].sp, st.wear[k], { only: 1 })}</button>`).join('')}</div>
       <div class="side"><button class="pill" data-a="mixme">幫我搭</button><button class="pill" data-a="lsave">存穿搭</button><button class="pill" data-a="looks">穿搭簿</button></div>`}
-      <button class="pill eye2" data-a="admire">${big ? '回到衣櫃' : '看全身'}</button>
+      ${!big && S.canTuck(w) ? `<button class="pill eye2 tk" data-a="tuck">${S.tucked(w) ? '放外面' : '紮進去'}</button>` : ''}<button class="pill eye2" data-a="admire">${big ? '回到衣櫃' : '看全身'}</button>
       <div class="say"><b>${d.name}</b>${pearls(r.s)}<span>${U.say || r.say}</span></div></div>${big ? '' : picker(U.slot, w[U.slot], true)}`;
   }
   // 換裝、摸摸的亮片和愛心
@@ -489,6 +489,7 @@
       made(S.addProduct(st, o)); C = freshCraft();
     },
     slot(v) { if (U.scr === 'sew') { if (W.slot !== v) { W.slot = v; W.w = [S.STYLES.find((s) => s.slot === v && s.lv <= st.lv) ? S.STYLES.find((s) => s.slot === v && s.lv <= st.lv).id : S.STYLES.find((s) => s.slot === v).id, W.w[1], W.w[2]]; } } else U.slot = v; render(); },
+    tuck() { const w = st.wear[U.doll]; if (!S.canTuck(w)) return; w.top[3] = S.tucked(w) ? 0 : 1; dressed(); snd('cloth'); render(); sparkle(); },
     style(v) {
       if (v && st.lv < S.style(v).lv) return toast(`店面 ${S.style(v).lv} 級開放`);
       if (U.scr === 'sew') W.w = [v, W.w[1], W.w[2]];

@@ -2,6 +2,7 @@
 (function () {
   const S = window.S, ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), test = /guide/.test(location.hash);
   const app = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches, own = !window.claude && /\.github\.io$/.test(location.hostname);
+  if (ios && navigator.standalone === true) document.documentElement.classList.add('iosapp'); // iPhone 加到主畫面：狀態列下方會有一段模糊，頂端那排往下讓
   let ev = null; window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ev = e; if (S.onInstall) S.onInstall(); });
   S.canInstall = () => !!ev; S.install = () => { if (ev) { ev.prompt(); ev = null; } };
   if (own && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});

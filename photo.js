@@ -93,31 +93,36 @@
 
   // ── 娃娃和衣服（200×250 座標）──
   // 衣服是「穿在身上」畫的（v_ 圖），位置在 fits.js。由下到上：娃娃、鞋、裙褲、上衣、洋裝、外套、頸飾、頭再蓋一次、眼鏡、帽子、包包。
-  const TUCK = { pleat: 139, shorts: 141, pants: 129, tutu: 125, cake: 126 }, LOOSE = ['tee', 'blouse', 'frill', 'vest']; // 薄上衣紮進裙褲裡；數字＝腰線
+  // 薄上衣可以紮進這些裙褲（數字＝腰線）；上衣第 4 格 1＝紮進去、0＝放外面、沒寫＝泡泡袖襯衫紮、其他放外面
+  const TUCK = { pleat: 139, shorts: 141, tutu: 125, cake: 126 }, LOOSE = ['tee', 'blouse', 'frill', 'vest'];
+  S.canTuck = (w) => !!(w && !w.dress && w.top && w.bottom && LOOSE.includes(w.top[0]) && TUCK[w.bottom[0]]);
+  S.tucked = (w) => S.canTuck(w) && (w.top[3] == null ? w.top[0] === 'blouse' : +w.top[3] === 1);
   const HEAD = 'M-40 -20H260V97H156.2A75 48.75 0 0 1 43.8 97H-40Z';
-  const tuckPath = (y) => `M-40 -20H260V280H-40ZM63 ${y}L54 ${y + 26}L50 205H150L146 ${y + 26}L137 ${y}Z`;
+  const tuckPath = (y) => `M-40 -20H260V280H-40ZM76 ${y + 11}H68Q61.5 ${y + 10} 60 ${y + 2}L58 158L50 167V205H150V167L142 158L140 ${y + 2}Q138.5 ${y + 10} 132 ${y + 11}Z`; // 腰側收圓，袖子留在外面
   // 圖層：[圖, x, y, w, h, 裁切]
   function layers(sp, wear) {
     const w = wear || {}, F = S.FITS, L = [], me = plain('d_' + sp), f = F.doll[sp], put = (v, cl) => { if (!v || !F.w[v[0]] || !S.has('v_' + v[0])) return; const z = dyed('v_' + v[0], v[2], v[1]), [x, y, b] = F.w[v[0]]; L.push([z, x, y, b, (z.h / z.w) * b, cl]); };
     const doll = (cl) => L.push([me, f[0], f[1], f[2], (me.h / me.w) * f[2], cl]);
     doll(); put(w.shoe);
-    if (w.dress) put(w.dress); else if (w.bottom && w.top && LOOSE.includes(w.top[0]) && TUCK[w.bottom[0]]) { put(w.top, 't' + TUCK[w.bottom[0]]); put(w.bottom); } else { put(w.bottom); put(w.top); }
-    put(w.outer); put(w.neck); doll('head'); put(w.face); put(w.hat); put(w.bag);
+    const IN = w.outer ? 'in' : ''; // 外面有外套：裡面的袖子收進去，不會從肩膀露出來
+    if (w.dress) put(w.dress, IN); else if (S.tucked(w)) { put(w.top, 't' + TUCK[w.bottom[0]] + (IN && ' in')); put(w.bottom); } else { put(w.bottom); put(w.top, IN); }
+    const under = w.outer && w.outer[0] === 'cardigan' && w.neck && ['pearl', 'choker'].includes(w.neck[0]); // 開襟外套：項鍊戴在裡面
+    if (under) put(w.neck); put(w.outer); if (!under) put(w.neck); doll('head'); put(w.face); put(w.hat); put(w.bag);
     return L;
   }
-  const clip = (c) => (c === 'head' ? HEAD : tuckPath(+c.slice(1)));
+  const clip = (c) => (c === 'head' ? HEAD : c === 'in' ? 'M60 -20H140V146L152 164H260V280H-40V164H48L60 146Z' : tuckPath(+c.slice(1)));
   // 三隻店員和衣服的圖都到齊才換成新娃娃，不會出現沒穿衣服或畫風混在一起
   S.dollReady = (sp) => !!S.FITS && !!S.FITS.doll[sp] && S.has('d_' + sp) && ['d_lamb', 'd_squirrel', 'd_panda', 'v_tee', 'v_pleat', 'v_aline', 'v_mary', 'v_beret', 'v_round', 'v_basket'].every(S.has);
   // 大圖：分層 <use>
   S.dollLayers = function (sp, wear) {
-    return layers(sp, wear).map(([q, x, y, w, h, c]) => { if (c && !document.getElementById('cp-' + c)) defs().insertAdjacentHTML('beforeend', `<clipPath id="cp-${c}"><path clip-rule="evenodd" d="${clip(c)}"/></clipPath>`); return c ? `<g clip-path="url(#cp-${c})">${use(q, x, y, w, h)}</g>` : use(q, x, y, w, h); }).join('');
+    return layers(sp, wear).map(([q, x, y, w, h, cs]) => (cs || '').split(' ').filter(Boolean).reduce((o, c) => { if (!document.getElementById('cp-' + c)) defs().insertAdjacentHTML('beforeend', `<clipPath id="cp-${c}"><path clip-rule="evenodd" d="${clip(c)}"/></clipPath>`); return `<g clip-path="url(#cp-${c})">${o}</g>`; }, use(q, x, y, w, h))).join('');
   };
   // 小圖：合成一張（店面走動用，省效能）；左右多留一點給斗篷、花籃
   S.dollFlat = function (sp, wear, px = 330) {
     const w = wear || {}, id = 'dl-' + sp + '-' + Object.keys(w).sort().filter((k) => w[k]).map((k) => w[k].join('_')).join('-');
     const q = reg(id, () => {
       const k = px / 262, c = cv(224 * k, px), g = c.getContext('2d'); g.scale(k, k); g.translate(10, 8); g.imageSmoothingQuality = 'high';
-      layers(sp, w).forEach(([z, x, y, a, b, cl]) => { g.save(); if (cl) g.clip(new Path2D(clip(cl)), 'evenodd'); if (z.c) g.drawImage(z.c, x, y, a, b); else { const r = S.ATLAS[z.id.slice(2)]; g.drawImage(IMG[r[0]], r[1], r[2], r[3], r[4], x, y, a, b); } g.restore(); });
+      layers(sp, w).forEach(([z, x, y, a, b, cl]) => { g.save(); (cl || '').split(' ').filter(Boolean).forEach((c1) => g.clip(new Path2D(clip(c1)), 'evenodd')); if (z.c) g.drawImage(z.c, x, y, a, b); else { const r = S.ATLAS[z.id.slice(2)]; g.drawImage(IMG[r[0]], r[1], r[2], r[3], r[4], x, y, a, b); } g.restore(); });
       return wrap(c);
     });
     return use(q, -10, -8, 224, 262);

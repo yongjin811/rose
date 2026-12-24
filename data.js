@@ -108,7 +108,7 @@
   S.LOOKS = [
     ['bear', 'hat:beret:plain:choco top:blouse:plain:cream bottom:pleat:gingham:choco shoe:mary:plain:choco'],
     ['bunny', 'hat:wreath:plain:pink dress:apron:flower:mint shoe:boots:plain:choco bag:basket:plain:mint'],
-    ['cat', 'top:frill:plain:white bottom:cake:plain:sky shoe:ballet:plain:sky neck:pearl:plain:cream'],
+    ['cat', 'top:frill:plain:white:1 bottom:cake:plain:sky shoe:ballet:plain:sky neck:pearl:plain:cream'],
     ['pup', 'face:round:plain:choco top:vest:plain:choco bottom:pants:plain:cream shoe:mary:plain:choco neck:tie:plain:berry'],
     ['cat', 'hat:minihat:plain:berry dress:aline:plain:berry neck:pearl:plain:cream shoe:mary:plain:berry bag:tote:plain:choco'],
     ['bunny', 'hat:bowband:plain:rose top:knit:plain:pink bottom:tutu:plain:rose shoe:ballet:plain:rose'],

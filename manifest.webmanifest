@@ -1,0 +1,1 @@
+{"name": "香氛衣舍", "short_name": "香氛衣舍", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#faf3ef", "theme_color": "#ecd5d3", "lang": "zh-Hant", "icons": [{"src": "assets/icon180.png", "sizes": "180x180", "type": "image/png"}, {"src": "assets/icon512.png", "sizes": "512x512", "type": "image/png"}]}

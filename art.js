@@ -271,7 +271,11 @@
   // 櫃子本體：[左, 上, 寬, 高]
   S.MODFIT = { shelf: [8, 2, 106, 136], rack: [6, 2, 110, 137], table: [1, 62, 244, 76], counter: [1, 25, 120, 113], dolls: [0, 18, 246, 121], taster: [9, 2, 104, 136], acc: [9, 2, 104, 136], window: [0, 3, 246, 135], sofa: [1, 27, 120, 111], flower: [9, 2, 104, 136] };
   S.modBase = function (t, col) {
-    if (ph('m_' + t)) { const f = S.MODFIT[t] || (S.MODS[t].w === 2 ? [0, 2, 246, 138] : [2, 2, 118, 138]); return `<ellipse cx="${f[0] + f[2] / 2}" cy="138" rx="${f[2] * 0.52}" ry="4" fill="url(#shd)"/>` + S.ph.use(S.ph.dyed('m_' + t, col), ...f); }
+    if (ph('m_' + t)) { const f = S.MODFIT[t] || (S.MODS[t].w === 2 ? [0, 2, 246, 138] : [2, 2, 118, 138]); const q = S.ph.dyed('m_' + t, col), rod = (x, a, b) => `<path d="M${x} ${a}V${b}" stroke="#8d6a34" stroke-width="2.6" stroke-linecap="round"/><path d="M${x - 0.5} ${a}V${b}" stroke="#e3c27e" stroke-width="1.1" stroke-linecap="round"/>`;
+      // 站在地板上：影子往右前方落；層架用銅柱撐著，不再懸空
+      const sh = `<ellipse cx="${f[0] + f[2] / 2 + 5}" cy="138.5" rx="${f[2] * 0.56}" ry="8" fill="url(#shd)"/><ellipse cx="${f[0] + f[2] / 2}" cy="137.5" rx="${f[2] * 0.52}" ry="4" fill="url(#shd)"/>`;
+      if (t === 'taster') return sh + `<svg x="0" y="58" width="122" height="84" viewBox="0 58 122 84">${S.ph.use(q, ...f)}</svg>`; // 只留桌子，不要懸空的吊牌
+      return sh + (t === 'counter' ? rod(17, 28, 76) + rod(105, 28, 76) : t === 'sofa' ? rod(24, 30, 90) + rod(98, 30, 90) : '') + S.ph.use(q, ...f); }
     const c = S.color(col).hex; return MA[t](c, dk(c, 0.36), lt(c, 0.62));
   };
   S.modSvg = function (st, m, sel) {
@@ -279,12 +283,12 @@
   };
   S.modIcon = (t, c) => { return `<svg viewBox="0 0 ${S.MODS[t].w === 2 ? 248 : 122} 142" aria-hidden="true">${S.modBase(t, c || 'pink')}</svg>`; };
 
-  // ── 整間店：寬 390，三層樓，每層 143 高 ──
+  // ── 整間店：寬 390，同一個房間由裡到外三排，每排 143 ──
   S.CW = 124; S.RH = 143; S.X0 = 9; S.MINH = 470;
   S.cellXY = (cell, y0) => [S.X0 + (cell % 3) * S.CW + 1, y0 + Math.floor(cell / 3) * S.RH + 1];
   S.shopSvg = function (st, H, edit) {
     const extra = H - S.MINH, y0 = Math.round(38 + extra * 0.42), yb = y0 + 3 * S.RH;
-    let o = R(0, 0, 390, H, 0, '#fde3ea'); const real = ph('wall') && ph('street');
+    let o = R(0, 0, 390, H, 0, '#fde3ea'); const real = ph('wall') && ph('street') && ph('hall');
     if (real) o += `<image href="${S.src('street')}" x="0" y="0" width="390" height="${H}" preserveAspectRatio="xMidYMax slice"/>`; else {
     // 天空、花園
     o += R(0, 0, 390, y0 + 20, 0, '#e6e9ee') + [[60, y0 - 62, 1], [300, y0 - 88, 0.8], [190, y0 - 120, 0.6]].map((c) => G(`translate(${c[0]} ${c[1]}) scale(${c[2]})`, E(0, 0, 26, 12, '#fff') + E(16, -8, 16, 13, '#fff') + E(-14, -5, 13, 10, '#fff'))).join('');
@@ -292,12 +296,12 @@
     if (extra > 40) for (let i = 0; i < 9; i++) o += i === 4 ? '' : flower(22 + i * 43, yb + 20 + (i % 3) * 12, 8, ['#d9a0a8', '#fff', '#c0acc6'][i % 3]);
     }
     // 樓層
-    for (let r = 0; r < 3; r++) {
+    if (real) o += `<rect x="-4" y="${yb - 8}" width="398" height="22" fill="url(#topsh)"/>` + S.ph.use(S.ph.hall(st.wall[0], st.floor[0]), 0, y0, 390, yb + 3 - y0) + R(-2, yb + 2, 394, 6, 0, '#f3e8dc', '#cdb594', 0.8) + (ph('rug') ? S.ph.use(S.ph.plain('rug'), 30, y0 + 246, 330, 118) : '') + `<rect x="0" y="${yb + 8}" width="390" height="9" fill="url(#topsh)"/><rect x="0" y="${y0}" width="390" height="16" fill="url(#topsh)"/>`;
+    else for (let r = 0; r < 3; r++) {
       const y = y0 + r * S.RH, w = S.WALLS[st.wall[r]], fl = S.FLOORS[st.floor[r]].c;
-      if (real) { o += S.ph.use(S.ph.room(st.wall[r], st.floor[r]), 4, y, 382, S.RH) + `<rect x="4" y="${y}" width="382" height="12" fill="url(#topsh)"/>`; if (r) o += R(2, y - 2.5, 386, 5, 1, '#f7efe6', '#cfb79a', 0.8); continue; }
       o += R(4, y, 382, S.RH, 0, S.fab(w.f, w.c)) + R(4, y, 382, S.RH, 0, '#fffaf588') + R(4, y + 84, 382, 34, 0, '#fffaf5aa') + P(`M4 ${y + 84}H386`, 0, '#fff', 3) + [0, 1, 2, 3, 4, 5].map((i) => R(12 + i * 62, y + 90, 54, 22, 2, 'none', '#ffffff', 1.6)).join('') + R(4, y + 118, 382, 25, 0, fl) + P(`M4 ${y + 118}H386`, 0, dk(fl, 0.2), 1.6) + P(`M4 ${y + 142}H386`, 0, '#fff', 4) + P(`M60 ${y + 119}L46 ${y + 140}M130 ${y + 119}L124 ${y + 140}M195 ${y + 119}V${y + 140}M260 ${y + 119}L266 ${y + 140}M330 ${y + 119}L344 ${y + 140}`, 0, dk(fl, 0.16), 0.8);
     }
-    o += P(`M4 ${y0}V${yb}M386 ${y0}V${yb}`, 0, '#fff', 7) + P(`M1 ${y0}V${yb}M389 ${y0}V${yb}`, 0, '#c9a0a5', 1.6);
+    if (!real) o += P(`M4 ${y0}V${yb}M386 ${y0}V${yb}`, 0, '#fff', 7) + P(`M1 ${y0}V${yb}M389 ${y0}V${yb}`, 0, '#c9a0a5', 1.6);
     if (ph('awning')) {
 // 招牌維持原比例，布棚看上方剩多少空間伸縮，矮螢幕也看得到完整招牌
       const q = S.ph.dyed('awning', 'rose'), k = 402 / q.w, cut = Math.round(q.h * 0.46), up = cut * k, room = y0 + 9 - 3, sg = Math.min(1, room / (up + 22)), hu = up * sg, hd = Math.min((q.h - cut) * k, room - hu), yt = y0 + 9 - hd - hu, part = (y, h, t, n) => `<svg x="-6" y="${y.toFixed(1)}" width="402" height="${h.toFixed(1)}" viewBox="0 ${t} ${q.w} ${n}" preserveAspectRatio="none">${S.ph.use(q, 0, 0, q.w, q.h)}</svg>`;
@@ -309,9 +313,10 @@
     o += a + R(95, y0 - 38 + 1, 200, 27, 4, '#fffaf4', '#c9a15f', 2) + `<text x="195" y="${y0 - 18}" font-family="Noto Serif TC,Songti TC,serif" font-size="15" text-anchor="middle" fill="#7f3f50" letter-spacing="1">${S.esc(st.name)}</text>`;
     }
     if (edit) for (let c = 0; c < 9; c++) { const [x, y] = S.cellXY(c, y0); o += `<rect class="cell" data-c="${c}" x="${x}" y="${y}" width="122" height="139" rx="8"/>`; }
-    o += st.mods.filter((m) => m.cell != null).map((m) => { const [x, y] = S.cellXY(m.cell, y0); return `<g class="mod" data-m="${m.id}" role="button" tabindex="0" aria-label="${S.MODS[m.t].name}" transform="translate(${x} ${y})"><rect width="${S.MODS[m.t].w === 2 ? 246 : 122}" height="140" fill="transparent"/>${S.modSvg(st, m)}</g>`; }).join('');
+    // 由裡到外一排一排畫，每排後面留一層給走動的人（ag），才會有前後
+    for (let r = 0; r < 3; r++) o += st.mods.filter((m) => m.cell != null && Math.floor(m.cell / 3) === r).map((m) => { const [x, y] = S.cellXY(m.cell, y0); return `<g class="mod" data-m="${m.id}" role="button" tabindex="0" aria-label="${S.MODS[m.t].name}" transform="translate(${x} ${y})"><rect width="${S.MODS[m.t].w === 2 ? 246 : 122}" height="140" fill="transparent"/>${S.modSvg(st, m)}</g>`; }).join('') + `<g class="ag" data-r="${r}"></g>`;
     // 藏在右邊門框後面的小禮物：露出一半，偶爾晃一下
-    if (!edit && !st.gift && st.phase !== 'open') { const x = 371, y = y0 + 3 * S.RH - 2; o += `<g data-a="gift" role="button" aria-label="奇怪的小盒子" style="cursor:pointer"><g transform="translate(${x} ${y}) scale(.3)"><g class="peek">${S.giftBox()}</g></g><rect x="${x - 30}" y="${y - 40}" width="50" height="46" fill="transparent"/></g>` + P(`M386 ${y - 48}V${yb}`, 0, '#fff', 7) + P(`M389 ${y - 48}V${yb}`, 0, '#c9a0a5', 1.6); }
+    if (!edit && !st.gift && st.phase !== 'open') { const x = 371, y = y0 + 3 * S.RH - 2; o += `<g data-a="gift" role="button" aria-label="奇怪的小盒子" style="cursor:pointer"><g transform="translate(${x} ${y}) scale(.3)"><g class="peek">${S.giftBox()}</g></g><rect x="${x - 30}" y="${y - 40}" width="50" height="46" fill="transparent"/></g>` ; }
     return { svg: o, y0 };
   };
   // 小報的天氣插畫

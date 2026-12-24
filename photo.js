@@ -46,7 +46,7 @@
     const [R, G, B] = rgb(hex), dark = (R + G + B) / 765, up = 0.55 + 0.35 * dark, pw = 1.25 - 0.45 * dark;
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;
-      let r = d[i], e = d[i + 1], b = d[i + 2]; const q = b > e ? (b - r) / (b + 1) : 0; let m = (q - 0.1) / 0.2; m = m < 0 ? 0 : m > 1 ? 1 : m;
+      let r = d[i], e = d[i + 1], b = d[i + 2]; const q = b > e ? (b - r) / (b + 1) : 0; let m = n === 'hall' ? (q - 0.01) / 0.07 : (q - 0.1) / 0.2; m = m < 0 ? 0 : m > 1 ? 1 : m;
       const cool = m < 1 && r > 40 ? Math.min(1, Math.max(0, (b / r - 0.94) * 10)) : 0; // 象牙白的陰影被布料映得偏藍 → 換回暖色
       if (cool) { const l = r * 0.3 + e * 0.59 + b * 0.11, k = cool * (1 - m); r += (Math.min(255, l * 1.04) - r) * k; e += (l * 0.99 - e) * k; b += (l * 0.92 - b) * k; d[i] = r; d[i + 1] = e; d[i + 2] = b; }
       if (m > 0) {
@@ -74,22 +74,33 @@
   const use = (q, x, y, w, h) => `<use href="#${q.id}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"/>`;
   // 放進 w×h 的框、底部置中（原點＝底部中心）
   const stand = (q, w, h, dy = 0) => { const k = Math.min(w / q.w, h / q.h); return use(q, (-q.w * k) / 2, -q.h * k + dy, q.w * k, q.h * k); };
-  // 一層樓的牆和地板：牆換顏色花色，地板換木色；FLINE＝圖裡牆和地板的交界
-  S.FLINE = 0.872;
-  function room(wi, fi) {
+  S.FLINE = 0.872; // wall 圖裡牆和地板的交界
+  // 整間店是同一個房間：最裡面一面牆，前面一整片地板。HLINE＝hall 圖裡牆和地板的交界
+  S.HLINE = 0.4405;
+  function wood(g, y, w, h, hex) { // 地板換木色，保留木紋和陽光；淡一點，櫃子才跳得出來
+    const im = g.getImageData(0, y, w, h), d = im.data, [R, G, B] = rgb(hex); let a = 0, n = 0; for (let i = 0; i < d.length; i += 64) { a += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; n++; } a /= n;
+    for (let i = 0; i < d.length; i += 4) { let l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / a; l = 1 + (l - 1) * 0.72; d[i] = Math.min(255, R * l + 14); d[i + 1] = Math.min(255, G * l + 13); d[i + 2] = Math.min(255, B * l + 12); }
+    g.putImageData(im, 0, y);
+  }
+  const fade = (g, x0, y0, x1, y1, st, box) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([a, c]) => q.addColorStop(a, c)); g.fillStyle = q; g.fillRect(...box); };
+  function hall(wi, fi) { // 店面用：390×432，牆 118 高
     const wl = S.WALLS[wi], fl = S.FLOORS[fi];
-    return reg(`room-${wi}-${fi}`, () => {
-      const src = tint('wall', S.color(wl.c).hex, wl.f, wl.c, 2.2), w = 1146, h = 429, c = cv(w, h), g = c.getContext('2d', { willReadFrequently: true }), y = Math.round(src.height * S.FLINE), yy = Math.round(h * 0.826);
-      g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, src.width, y, 0, 0, w, yy); g.drawImage(src, 0, y, src.width, src.height - y, 0, yy, w, h - yy);
-      const im = g.getImageData(0, yy, w, h - yy), d = im.data, [R, G, B] = rgb(fl.c); let a = 0; for (let i = 0; i < d.length; i += 16) a += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; a /= d.length / 16;
-      for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / a; d[i] = Math.min(255, R * l); d[i + 1] = Math.min(255, G * l); d[i + 2] = Math.min(255, B * l); }
-      g.putImageData(im, 0, yy); g.fillStyle = '#fff8f0'; g.globalAlpha = 0.24; g.fillRect(0, 0, w, yy); g.globalAlpha = 1; // 牆淡一點，櫃子才跳得出來
+    return reg(`hall-${wi}-${fi}`, () => {
+      const w = 1170, h = 1296, yy = 354, c = cv(w, h), g = c.getContext('2d', { willReadFrequently: true }), src = tint('wall', S.color(wl.c).hex, wl.f, wl.c, 2.2), [f, , , W, H] = S.ATLAS.hall, y = H * S.HLINE + 2;
+      g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, src.width, Math.round(src.height * S.FLINE), 0, 0, w, yy); g.fillStyle = '#fff8f026'; g.fillRect(0, 0, w, yy);
+      g.drawImage(IMG[f], 0, y, W, (W * (h - yy)) / w, 0, yy, w, h - yy); wood(g, yy, w, h - yy, fl.c);
+      fade(g, 0, yy, 0, yy + 60, [[0, '#5a34283d'], [1, '#5a342800']], [0, yy, w, 60]); // 牆腳的陰影
+      fade(g, 0, 0, w, 0, [[0, '#6b3a4630'], [0.14, '#6b3a4600'], [0.86, '#6b3a4600'], [1, '#6b3a4630']], [0, 0, w, h]);
       const o = wrap(c); o.type = 'image/jpeg'; return o;
     });
   }
+  function hallBig(wi, fi) { // 放大櫃子時的背景：同一面牆、同一片地板
+    const wl = S.WALLS[wi], fl = S.FLOORS[fi];
+    return reg(`hallb-${wi}-${fi}`, () => { const c = tint('hall', S.color(wl.c).hex, wl.f, wl.c, 2.6), g = c.getContext('2d', { willReadFrequently: true }), y = Math.round(c.height * S.HLINE) + 2; wood(g, y, c.width, c.height - y, fl.c); fade(g, 0, y, 0, y + 40, [[0, '#5a34283d'], [1, '#5a342800']], [0, y, c.width, 40]); g.fillStyle = '#fff8f03a'; g.fillRect(0, 0, c.width, c.height); const o = wrap(c); o.type = 'image/jpeg'; return o; });
+  }
   // 單獨一張圖（門、花圈、禮物盒……）
   S.pic = (n, cls) => { const q = plain(n); return `<svg class="${cls || ''}" viewBox="0 0 ${q.w} ${q.h}" aria-hidden="true">${use(q, 0, 0, q.w, q.h)}</svg>`; };
-  S.ph = { room, plain, dyed, dyedHex, use, stand, IMG, made };
+  S.ph = { hall, hallBig, plain, dyed, dyedHex, use, stand, IMG, made };
 
   // ── 娃娃和衣服（200×250 座標）──
   // 衣服是「穿在身上」畫的（v_ 圖），位置在 fits.js。由下到上：娃娃、鞋、裙褲、上衣、洋裝、外套、頸飾、頭再蓋一次、眼鏡、帽子、包包。

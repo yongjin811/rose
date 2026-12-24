@@ -12,14 +12,14 @@
     return {
       v: 1, at: 0, name: 'Rosé 香氛衣舍', day: 1, money: 3000, lv: 1, xp: 0, nid: 20, phase: 'prep', speed: 1, sound: true,
       mods: [
-        { id: 1, t: 'shelf', cell: 0, c: 'pink', items: [it('p', 1, 30, 0), it('p', 2, 60, 0), it('d', 'vase', 92, 0), it('p', 1, 40, 1), it('p', 2, 76, 1), it('d', 'gift', 34, 2)] },
+        { id: 1, t: 'shelf', cell: 0, c: 'cream', items: [it('p', 1, 30, 0), it('p', 2, 60, 0), it('d', 'vase', 92, 0), it('p', 1, 40, 1), it('p', 2, 76, 1), it('d', 'gift', 34, 2)] },
         { id: 2, t: 'taster', cell: 1, c: 'cream', items: [it('p', 1, 60, 0)] },
-        { id: 3, t: 'rack', cell: 2, c: 'lav', items: [it('p', 3, 40, 0), it('p', 4, 78, 0)] },
-        { id: 4, t: 'dolls', cell: 3, c: 'pink', items: [it('doll', 'mian', 46, 0), it('doll', 'li', 124, 0), it('doll', 'pao', 202, 0), it('d', 'books', 40, 1), it('d', 'plant', 206, 1)] },
+        { id: 3, t: 'rack', cell: 2, c: 'cream', items: [it('p', 3, 40, 0), it('p', 4, 78, 0)] },
+        { id: 4, t: 'dolls', cell: 3, c: 'rose', items: [it('doll', 'mian', 46, 0), it('doll', 'li', 124, 0), it('doll', 'pao', 202, 0), it('d', 'books', 40, 1), it('d', 'plant', 206, 1)] },
         { id: 5, t: 'counter', cell: 6, c: 'rose', items: [it('d', 'vase', 32, 0)] },
         { id: 6, t: 'table', cell: 7, c: 'cream', items: [it('p', 2, 60, 0), it('d', 'gift', 124, 0), it('p', 3, 180, 0), it('d', 'plant', 70, 1)] },
       ],
-      deco: {}, wall: [1, 0, 1], floor: [0, 0, 0], ownW: [0, 1], ownF: [0, 1],
+      deco: {}, hall: 1, wall: [0, 0, 0], floor: [0, 0, 0], ownW: [0, 1], ownF: [0, 1],
       prods: [
         S.mkScent({ id: 1, name: '蜜桃白麝香', mats: ['peach', 'sakura', 'musk'], r: [3, 5, 2], type: 'perfume', bottle: 0, cap: 2, ribbon: 'rose', label: 0 }),
         S.mkScent({ id: 2, name: '晨光檸檬', mats: ['lemon', 'jasmine', 'musk'], r: [5, 3, 2], type: 'perfume', bottle: 1, cap: 1, ribbon: 'choco', label: 1 }),
@@ -33,6 +33,13 @@
       },
       looks: [], found: [], orders: [], ledger: [], today: null, paper: null, next: null, seen: [], reg: null, total: { sold: 0, orders: 0 },
     };
+  };
+
+  // 店面改成一整間（12/24）：舊存檔的牆、地板合成一種；櫃子顏色還是最早的預設才換成新配色，自己換過的不動
+  S.toHall = function (st) {
+    if (st.hall) return; st.hall = 1; const old = { 1: ['shelf', 'pink', 'cream'], 3: ['rack', 'lav', 'cream'], 4: ['dolls', 'pink', 'rose'] };
+    const w = st.wall || [0], f = st.floor || [0], same = w.join() === '1,0,1'; st.wall = Array(3).fill(same ? 0 : w[0] || 0); st.floor = Array(3).fill(f[0] || 0);
+    if (Object.keys(old).every((id) => { const m = st.mods.find((x) => x.id === +id); return !m || m.c === old[id][1]; })) st.mods.forEach((m) => { const o = old[m.id]; if (o && m.t === o[0]) m.c = o[2]; });
   };
 
   // ── 商品 ──

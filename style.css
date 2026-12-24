@@ -37,7 +37,7 @@ svg{display:block}
 .full{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5}
 .head{flex:none;height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;background:#ecd5d3}.head b{font-weight:400;font-size:17px}
 .pill{height:34px;padding:0 14px;border-radius:17px;background:var(--card);border:1px solid var(--line);font-size:15px;white-space:nowrap}.pill.p{background:var(--deep);border-color:var(--deep);color:#fff}.pill:disabled{opacity:.45}
-.zoom{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#fdf9f5}.zoom svg{width:100%;height:100%;touch-action:none}.it{cursor:grab}
+.zoom{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fdf9f5}.zoom svg{width:100%;height:100%;touch-action:none}.it{cursor:grab}
 .hint{flex:none;height:28px;line-height:28px;font-size:13px;color:var(--soft);text-align:center;white-space:nowrap;overflow:hidden}.hd{cursor:nwse-resize}.away .row,.away .tabs{background:#e6b3b8}
 .pad{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;-webkit-overflow-scrolling:touch}
 .top b,.head b,.box h2,h3,.foot .pill,.act .go{font-family:"Noto Serif TC","Songti TC",serif;letter-spacing:.04em}h3{font-weight:600;font-size:15px;margin:8px 0 4px;display:flex;justify-content:space-between;gap:6px}h3 small{color:var(--soft);font-size:12.5px;text-align:right}h3:first-child{margin-top:0}

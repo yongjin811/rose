@@ -71,7 +71,7 @@
     const m = U.sel && S.by(st.mods, U.sel), t = U.etab;
     let row = '';
     if (t === 'mod') row = st.mods.filter((x) => x.cell == null).map((x) => chip('put', x.id, S.modIcon(x.t, x.c), S.MODS[x.t].name, { sub: '倉庫' })).join('') + Object.keys(S.MODS).map((k) => { const d = S.MODS[k]; return d.only && st.mods.some((x) => x.t === k) ? '' : chip('buy', k, S.modIcon(k), d.name, { sub: st.lv < d.lv ? 'Lv ' + d.lv : money(d.price), off: st.lv < d.lv || st.money < d.price }); }).join('');
-    else if (t === 'wall' || t === 'floor') row = `<button class="chip on" data-a="fl">第 ${3 - U.fl} 層<small>點我換層</small></button>` + (t === 'wall' ? S.WALLS.map((w) => chip('wall', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${S.fab(w.f, w.c)}"/></svg>`, S.color(w.c).name, { on: st.wall[U.fl] === w.id, sub: st.ownW.includes(w.id) || !w.price ? '已有' : money(w.price) })) : S.FLOORS.map((w) => chip('floor', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${w.c}"/><path d="M0 15H60M20 0V15M42 15V30" stroke="#0002" fill="none"/></svg>`, w.name, { on: st.floor[U.fl] === w.id, sub: st.ownF.includes(w.id) || !w.price ? '已有' : money(w.price) }))).join('');
+    else if (t === 'wall' || t === 'floor') row = (t === 'wall' ? S.WALLS.map((w) => chip('wall', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${S.fab(w.f, w.c)}"/></svg>`, S.color(w.c).name, { on: st.wall[0] === w.id, sub: st.ownW.includes(w.id) || !w.price ? '已有' : money(w.price) })) : S.FLOORS.map((w) => chip('floor', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${w.c}"/><path d="M0 15H60M20 0V15M42 15V30" stroke="#0002" fill="none"/></svg>`, w.name, { on: st.floor[0] === w.id, sub: st.ownF.includes(w.id) || !w.price ? '已有' : money(w.price) }))).join('');
     else row = m ? `<button class="chip" data-a="store">收進<br>倉庫</button>` + S.COLORS.map((c) => `<button class="sw ${m.c === c.id ? 'on' : ''}" data-a="mcol" data-v="${c.id}" aria-label="${c.name}" style="background:${c.hex}"></button>`).join('') : '<p style="margin:auto">先點一個櫃子，就能換顏色</p>';
     const tb = (k, n) => `<button data-a="etab" data-v="${k}" class="${t === k ? 'on' : ''}">${n}</button>`;
     return `<div class="ebar"><div class="tabs">${tb('mod', '櫃子')}${tb('wall', '牆面')}${tb('floor', '地板')}${tb('col', '換色')}<button data-a="undo" ${U.undo.length ? '' : 'disabled style="opacity:.4"'}>復原</button><button class="on" data-a="done">完成</button></div><div class="row" data-k="e${t}">${row}</div></div>`;
@@ -181,11 +181,11 @@
     if (U.ztab === 'p') row = st.prods.map((p) => chip('zadd', 'p:' + p.id, S.prodSvg(p), esc(p.name.slice(0, 6)), { n: p.stock })).join('') || '<p style="margin:auto">還沒有商品，先去調香或裁縫</p>';
     else if (U.ztab === 'd') row = S.DECOS.filter((x) => !x.gift || S.decoLeft(st, x.id)).sort((a, b) => !!b.gift - !!a.gift).map((x) => { const n = S.decoLeft(st, x.id); return chip('zadd', 'd:' + x.id, S.decoSvg(x.id), x.name, { sub: st.lv < x.lv ? 'Lv ' + x.lv : n ? '有 ' + n + ' 個' : money(x.price), off: st.lv < x.lv || (!n && st.money < x.price) }); }).join('');
     else row = Object.keys(S.DOLLS).map((k) => chip('zadd', 'doll:' + k, S.dollSvg(S.DOLLS[k].sp, st.wear[k], { only: 1 }), S.DOLLS[k].name)).join('');
-    return `<section class="full"><div class="head"><button class="arr" data-a="znext" data-v="-1" aria-label="上一個櫃子">‹</button><b>${d.name}</b><button class="arr" data-a="znext" data-v="1" aria-label="下一個櫃子">›</button><span style="flex:1"></span><button class="pill" data-a="zundo" ${U.zu.length ? '' : 'disabled'}>復原</button><button class="pill p" data-a="zdone">完成</button></div><div class="zoom"${S.has && S.has('salon') ? ` style="background:linear-gradient(#fff8f2b8,#fbeee9c4),url(${S.src('salon')}) 50% 70%/cover"` : ''}><svg viewBox="-2 -4 ${(d.w === 2 ? 246 : 122) + 4} 146"></svg></div>
+    return `<section class="full"><div class="head"><button class="arr" data-a="znext" data-v="-1" aria-label="上一個櫃子">‹</button><b>${d.name}</b><button class="arr" data-a="znext" data-v="1" aria-label="下一個櫃子">›</button><span style="flex:1"></span><button class="pill" data-a="zundo" ${U.zu.length ? '' : 'disabled'}>復原</button><button class="pill p" data-a="zdone">完成</button></div><div class="zoom"><svg viewBox="-2 -4 ${(d.w === 2 ? 246 : 122) + 4} 146"></svg></div>
       <div class="hint">拖曳移動　雙指或拉圓點縮放　點兩下翻轉　往下拖收回</div>
       <div class="tabs">${tabs.map((x) => `<button data-a="ztab" data-v="${x[0]}" class="${U.ztab === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div><div class="row" style="flex:0 0 82px" data-k="z${U.ztab}">${row}</div></section>`;
   }
-  function zoomDraw() { const s = $('.zoom svg'); if (s) s.innerHTML = S.modSvg(st, S.by(st.mods, U.zoom), U.zi); }
+  function zoomDraw() { const s = $('.zoom svg'); if (s) s.innerHTML = (S.has && S.has('hall') ? S.ph.use(S.ph.hallBig(st.wall[0], st.floor[0]), (S.MODS[S.by(st.mods, U.zoom).t].w === 2 ? 123 : 61) - 175, 114 - 622 * S.HLINE, 350, 622) : '') + S.modSvg(st, S.by(st.mods, U.zoom), U.zi); }
 
   // ── 調香 ──
   const STEP = ['選香材', '調和', '裝瓶', '命名上架'];
@@ -380,7 +380,7 @@
   // ── 開店動畫 ──
   function spawn() {
     const t = st.today; t.left--; t.guests++;
-    const g = S.newGuest(rnd); g.sp = S.SPECIES[Math.floor(rnd() * S.SPECIES.length)]; g.wear = autoLook(['veil', 'bouquet', 'crown', 'slip']); g.x = 195; g.fl = 2; g.op = 0;
+    const g = S.newGuest(rnd); g.sp = S.SPECIES[Math.floor(rnd() * S.SPECIES.length)]; g.wear = autoLook(['veil', 'bouquet', 'crown', 'slip']); g.x = 195; g.fl = 2; g.r = 2.24; g.op = 0;
     const wish = S.wish(st, g, rnd); g.q = [];
     wish.forEach((w) => g.q.push({ go: w }, { visit: w }));
     g.q.push({ pay: 1 }, { out: 1 }); if (!wish.length) g.q = [{ say: '還在準備嗎？' }, { out: 1 }];
@@ -392,10 +392,21 @@
     guests.push(g); snd('door'); live();
   }
   const modX = (m, pid) => { const xy = S.cellXY(m.cell, 0), it = m.items.find((i) => i.k === 'p' && i.id === pid); return [xy[0] + (it ? it.x : 61), Math.floor(m.cell / 3)]; };
+  // 走路：左右走、前後走都在同一片地板上。r＝站在第幾排（可以是小數），lay＝畫在哪一排後面；要穿過櫃子就走到它後面，再從旁邊出來
+  const blocked = (x, row) => st.mods.some((m) => { if (m.cell == null || Math.floor(m.cell / 3) !== row) return false; const l = S.cellXY(m.cell, 0)[0]; return x > l - 8 && x < l + S.MODS[m.t].w * S.CW + 4; });
   function walk(g, x, fl, dt, v = 62) {
-    if (g.fl !== fl) { g.op -= dt * 4; if (g.op <= 0) { g.fl = fl; g.x = S.clamp(x - 40, 20, 370); } return false; }
-    if (g.op < 1) g.op = Math.min(1, g.op + dt * 4);
-    const d = x - g.x, s = v * dt; g.step = (g.step || 0) + dt * v / 7; if (Math.abs(d) <= s) { g.x = x; g.step = 0; return true; } g.x += Math.sign(d) * s; g.dir = Math.sign(d); return false;
+    if (g.r == null) g.r = g.fl; if (g.lay == null) g.lay = g.fl;
+    if (g.sw != null) { g.op -= dt * 8; if (g.op <= 0) { g.op = 0; g.lay = g.sw; g.sw = null; } return false; }
+    if (g.op < 1) g.op = Math.min(1, g.op + dt * 6);
+    const s = v * dt, vs = (v * 1.1 * dt) / S.RH, step = () => { g.step = (g.step || 0) + (dt * v) / 7; }, d = x - g.x;
+    if (g.fl !== fl) {
+      const k = fl > g.fl ? 1 : -1, to = g.fl + k, swap = (l) => { if (blocked(g.x, Math.max(g.fl, to))) g.sw = l; else g.lay = l; };
+      if (k < 0 && g.lay !== to) { swap(to); return false; }
+      step(); g.dir = Math.sign(d); if (Math.abs(to - g.r) > vs) { g.r += k * vs; if (Math.abs(d) > 4) g.x += Math.sign(d) * s * 0.45; return false; }
+      g.r = to; if (k > 0) swap(to); g.fl = to; return false;
+    }
+    if (g.r !== fl) { step(); g.r = Math.abs(fl - g.r) <= vs ? fl : g.r + Math.sign(fl - g.r) * vs; return false; }
+    if (Math.abs(d) <= s) { g.x = x; g.step = 0; return true; } step(); g.x += Math.sign(d) * s; g.dir = Math.sign(d); return false;
   }
   function stepGuest(g, dt) {
     if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) g.say = null; return; }
@@ -411,12 +422,14 @@
       if (U.scr === 'shop') g.left -= dt / (st.speed || 1); if (g.left <= 0) { g.asking = false; g.say = null; g.q.shift(); live(); }
     } else if (a.say) { g.op = 1; g.say = a.say; g.wait = 2; g.q.shift(); }
     else if (a.pay) { const c = st.mods.find((m) => m.t === 'counter' && m.cell != null); if (!g.bought || !c) { g.q.shift(); return; } const xy = S.cellXY(c.cell, 0); if (walk(g, xy[0] + 84, Math.floor(c.cell / 3), dt)) { g.q.shift(); g.say = '謝謝，我會再來'; g.wait = 1.1; } }
-    else { if (g.fl !== 2) walk(g, 195, 2, dt); else if (walk(g, 195, 2, dt)) g.leave = true; if (g.leave) { g.op = 0; g.q = []; g.gone = true; } }
+    else if (g.leave) { g.r += (68 * dt) / S.RH; g.step += dt * 9; g.op -= dt * 2.4; if (g.op <= 0) { g.op = 0; g.q = []; g.gone = true; } } else if (walk(g, 195, 2, dt)) g.leave = true; // 從大門走出去
   }
-  function drawGuest(g, root) {
+  function drawGuest(g) {
+    const lay = g.lay == null ? g.fl : g.lay, root = $(`.ag[data-r="${lay}"]`); if (!root) return;
     if (!g.el || !g.el.isConnected) { root.insertAdjacentHTML('beforeend', `<g><g class="b"><g transform="scale(${g.k || 0.345}) translate(-100 -248)">${S.doll(g.sp, g.wear)}</g></g><g class="t"></g></g>`); g.el = root.lastElementChild; g.last = null; if (g.ask) { g.el.setAttribute("data-a", "ask"); g.el.style.cursor = "pointer"; } }
-    const y = y0 + g.fl * S.RH + 140; g.el.setAttribute('transform', `translate(${g.x.toFixed(1)} ${(y + (g.dy || 0)).toFixed(1)})`); g.el.setAttribute('opacity', Math.max(0, g.op).toFixed(2));
-    g.el.firstElementChild.setAttribute('transform', `rotate(${(Math.sin(g.step || 0) * 3).toFixed(1)}) translate(0 ${(-Math.abs(Math.sin(g.step || 0)) * 2.4).toFixed(1)})`);
+    if (g.el.parentNode !== root) root.append(g.el);
+    const y = y0 + (g.r == null ? g.fl : g.r) * S.RH + 140; g.el.setAttribute('transform', `translate(${g.x.toFixed(1)} ${(y + (g.dy || 0)).toFixed(1)})`); g.el.setAttribute('opacity', Math.max(0, g.op).toFixed(2));
+    g.el.firstElementChild.setAttribute('transform', `rotate(${(g.step ? Math.sin(g.step) * 3 : Math.sin(performance.now() / 900 + g.x) * 0.7).toFixed(1)}) translate(0 ${(-Math.abs(Math.sin(g.step || 0)) * 2.4).toFixed(1)})`);
     const k = (g.say || '') + (g.pt > 0 ? g.plus : ''); if (k !== g.last) {
       g.last = k; const w = (g.say || '').length * 10.5 + 14, bx = S.clamp(-w / 2, 6 - g.x, 384 - g.x - w);
       g.el.lastElementChild.innerHTML = (g.say ? `<g class="bub"><rect x="${bx}" y="-112" width="${w}" height="20" rx="8" fill="#fffdfa" stroke="#c9a15f" stroke-width=".9"/><text x="${bx + w / 2}" y="-98" font-size="10.5" text-anchor="middle" fill="#4a3236">${g.say}</text></g>` : '') + (g.pt > 0 ? `<text class="pls" y="-116" font-size="13" text-anchor="middle" fill="#9c4a5e" stroke="#fff" stroke-width="3" paint-order="stroke">${g.plus}</text>` : '');
@@ -424,28 +437,34 @@
   }
   // ── 店員自己走動：輪流離開娃娃角巡櫃子、招呼客人，再回去休息。佈置、放大櫃子時都在原位；不寫進存檔 ──
   const TIDY = { shelf: ['瓶身擦亮了。', '這層聞起來好舒服。', '標籤朝前，好了。'], rack: ['衣架排整齊了。', '這件今天特別好看。'], table: ['桌花再往左一點。', '這樣擺剛剛好。'], counter: ['今天的帳很清楚。', '緞帶還夠用。'], taster: ['試香紙補好了。'], acc: ['珍珠要輕輕放。'], window: ['櫥窗亮亮的。'], sofa: ['抱枕拍鬆了。'], flower: ['花換過水了。', '玫瑰開得正好。'] }, HI = ['歡迎光臨。', '慢慢看，不急。', '想試聞可以跟我說。', '今天穿得真好看。'];
+  const CHAT = ['今天的花好香。', '等一下一起喝茶嗎？', '你這身好好看。', '剛剛那位客人笑了。', '晚一點換我顧櫃台。'];
   const pick = (l) => l[Math.floor(rnd() * l.length)];
   function crewHome(id) { for (const m of st.mods) { const i = m.cell == null ? -1 : m.items.findIndex((q) => q.k === 'doll' && q.id === id); if (i >= 0) { const q = m.items[i]; return { m, i, x: S.cellXY(m.cell, 0)[0] + q.x, fl: Math.floor(m.cell / 3), dy: S.MODS[m.t].sh[q.sh][0] + (q.dy || 0) - 139, k: 0.372 * (q.s || 1) }; } } return null; }
   const crewItem = (h, on) => { const e = $(`.mod[data-m="${h.m.id}"] .it[data-i="${h.i}"]`); if (e) e.style.visibility = on ? '' : 'hidden'; };
   function crewPlan(c, h) {
-    const g = st.phase === 'open' && guests.filter((x) => x.op >= 1 && !x.ask && x.wait > 0)[0], ms = st.mods.filter((m) => m.cell != null && !S.MODS[m.t].doll); c.q = [];
-    if (g && rnd() < 0.7) c.q.push([g.x + (g.x > 195 ? -40 : 40), g.fl, pick(HI)]);
+    const g = st.phase === 'open' && guests.filter((x) => x.op >= 1 && !x.ask && x.wait > 0)[0], goal = (o) => (o.q.length ? o.q[o.q.length - 1][1] : o.fl), busy = crew.filter((o) => o !== c && o.out).map(goal), all = st.mods.filter((m) => m.cell != null && !S.MODS[m.t].doll), free = all.filter((m) => !busy.includes(Math.floor(m.cell / 3))), ms = free.length ? free : all; c.q = []; // 分散在不同排，不擠在一起
+    if (g && !busy.includes(g.fl) && rnd() < 0.7) c.q.push([g.x + (g.x > 195 ? -40 : 40), g.fl, pick(HI)]);
     for (let n = c.q.length ? 0 : 1 + Math.floor(rnd() * 2); n > 0 && ms.length; n--) { const m = ms.splice(Math.floor(rnd() * ms.length), 1)[0]; c.q.push([S.cellXY(m.cell, 0)[0] + (S.MODS[m.t].w === 2 ? 60 + rnd() * 130 : 40 + rnd() * 42), Math.floor(m.cell / 3), rnd() < 0.6 && TIDY[m.t] ? pick(TIDY[m.t]) : null]); }
+    const mate = crew.find((o) => o !== c && o.out && !o.q.length && o.fl === o.lay); if (mate && st.phase !== 'open' && rnd() < 0.2) c.q = [[mate.x + (mate.x > 195 ? -46 : 46), mate.fl, pick(CHAT)]];
+    c.q.forEach((a) => { const o = crew.find((e) => { const t = e.q.length ? e.q[e.q.length - 1] : [e.x, e.fl]; return e !== c && e.out && t[1] === a[1] && Math.abs(t[0] - a[0]) < 44; }); if (o) { const t = o.q.length ? o.q[o.q.length - 1][0] : o.x; a[0] = t > 195 ? t - 46 : t + 46; } });
   }
   function stepCrew(dt) {
     if (U.edit || calm) { crew = []; return; }
     if (U.scr !== 'shop' || U.zoom || layer.innerHTML) return;
-    const root = $('#gs'); if (!root) return;
-    Object.keys(S.DOLLS).forEach((id, n) => { if (!crew.some((c) => c.id === id)) crew.push({ id, sp: S.DOLLS[id].sp, op: 1, q: [], rest: 1.6 + n * 5, wait: 0 }); });
+    if (!$('.ag')) return;
+    Object.keys(S.DOLLS).forEach((id, n) => { if (!crew.some((c) => c.id === id)) crew.push({ id, sp: S.DOLLS[id].sp, op: 1, q: [], rest: 1.2 + n * 3.5, wait: 0 }); });
     crew.forEach((c) => {
       const h = crewHome(c.id); if (!h) { if (c.el) c.el.remove(); c.el = null; c.out = false; c.rest = 3; return; }
       c.wear = st.wear[c.id]; c.k = h.k;
-      if (!c.out) { c.rest -= dt; if (c.rest > 0 || crew.filter((x) => x.out).length > 1) return; crewPlan(c, h); if (!c.q.length) { c.rest = 5; return; } Object.assign(c, { out: true, x: h.x, fl: h.fl, dy: h.dy, op: 1, step: 0, wait: 0, say: null }); }
+      if (!c.out) { c.rest -= dt; if (c.rest > 0 || crew.filter((x) => x.out).length > 1) return; // 娃娃角至少留一隻
+         crewPlan(c, h); if (!c.q.length) { c.rest = 5; return; } Object.assign(c, { out: true, trips: 2 + Math.floor(rnd() * 3), x: h.x, fl: h.fl, r: h.fl, lay: h.fl, sw: null, dy: h.dy, op: 1, step: 0, wait: 0, say: null }); }
       const a = c.q[0], down = (to) => { const d = to - c.dy; c.dy += Math.sign(d) * Math.min(Math.abs(d), 60 * dt); return c.dy === to; };
       if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) c.say = null; }
-      else if (a) { if (down(0) && walk(c, S.clamp(a[0], 24, 366), a[1], dt, 40)) { c.q.shift(); c.say = a[2]; c.wait = 2.4 + rnd() * 2; } }
+      else if (a) { if (down(0) && walk(c, S.clamp(a[0], 24, 366), a[1], dt, 40)) { c.q.shift(); c.say = a[2]; c.wait = 2.6 + rnd() * 2.4; c.idle = c.q.length ? 0 : 5 + rnd() * 9; } }
+      else if (c.idle > 0) c.idle -= dt; // 做完就待在原地看店，不急著回去
+      else if (c.trips-- > 0) crewPlan(c, h);
       else if (walk(c, h.x, h.fl, dt, 40) && down(h.dy)) { c.out = false; c.rest = 6 + rnd() * 9; if (c.el) c.el.remove(); c.el = null; crewItem(h, true); return; }
-      const was = c.el && c.el.isConnected; drawGuest(c, root); if (!was) { crewItem(h, false); c.el.setAttribute('data-a', 'crewpat'); c.el.setAttribute('data-v', c.id); c.el.style.cursor = 'pointer'; }
+      const was = c.el && c.el.isConnected; drawGuest(c); if (!was) { crewItem(h, false); c.el.setAttribute('data-a', 'crewpat'); c.el.setAttribute('data-v', c.id); c.el.style.cursor = 'pointer'; }
     });
   }
   let lastT = 0, saveT = 0;
@@ -459,7 +478,7 @@
       guests.forEach((g) => { stepGuest(g, dt); if (g.pt > 0) g.pt -= dt; });
       guests.filter((g) => g.gone && g.el).forEach((g) => g.el.remove()); guests = guests.filter((g) => !g.gone);
       if (U.redraw && U.scr === 'shop' && !U.zoom) { U.redraw = false; drawShop(); }
-      const root = $('#gs'); if (root) guests.forEach((g) => drawGuest(g, root));
+      if (U.scr === 'shop' && !U.zoom) guests.forEach(drawGuest);
       saveT += dt; if (saveT > 5) { saveT = 0; save(); }
       if (st.phase === 'open' && st.today.left <= 0 && !guests.length) closeShop();
     }
@@ -488,7 +507,7 @@
     tkeep() { const n = S.needOf(T.ask); st.orders = st.orders.slice(-2); st.orders.push({ who: T.who, sp: T.g.sp, kind: n.kind, need: T.ask.need, text: n.text }); leaveAsk(); toast('記進委託了，做好再交給她'); },
     tno() { T.lines = T.ask.reg ? ['沒關係，我過兩天再來。你慢慢想。'] : ['好，我再逛逛。']; if (T.ask.reg) st.reg[T.ask.reg].next = st.day + 1; T.i = 0; T.end = '送她出門'; T.badge = ''; T.then = leaveAsk; talkBox(); }, tobook() { shut(); U.scr = 'book'; render(); news(); },
     edit() { U.edit = true; U.sel = null; U.undo = []; U.etab = 'mod'; render(); toast('拖動櫃子就能互換位置，點一下可換色'); },
-    done() { U.edit = false; U.sel = null; save(true); render(); }, etab(v) { U.etab = v; render(); }, fl() { U.fl = (U.fl + 2) % 3; render(); },
+    done() { U.edit = false; U.sel = null; save(true); render(); }, etab(v) { U.etab = v; render(); },
     undo() { const j = U.undo.pop(), from = spots(); if (!j) return; const [m, w, f] = JSON.parse(j); m.forEach((x) => { const o = S.by(st.mods, x[0]); if (o) { o.cell = x[1]; o.c = x[2]; } }); st.mods.forEach((o) => { if (!m.some((x) => x[0] === o.id)) o.cell = null; }); st.wall = w; st.floor = f; save(); render(); glide(from); },
     put(v) { const m = S.by(st.mods, +v), c = S.freeCell(st, S.MODS[m.t].w); if (c == null) return toast('沒有空格了，先把一個櫃子收進倉庫'); const from = spots(); snap(); m.cell = c; snd('drop'); save(); render(); glide(from); },
     buy(v) { const d = S.MODS[v]; if (st.lv < d.lv) return toast(`店面 ${d.lv} 級開放`); if (st.money < d.price) return toast('錢還不夠'); ask(`買${d.name}，${money(d.price)}？`, '買', 'buyok', v); },
@@ -585,8 +604,8 @@
   function paperOnce() { if (st.phase === 'prep' && st.readDay !== st.day) paperBox(); }
   const name = () => { const n = $('#sn'); if (n && n.value.trim()) st.name = n.value.trim(); };
   function deal(w, own, k) {
-    if (w.price && !own.includes(w.id)) { if (st.money < w.price) return toast('錢還不夠'); U.pay = [w, own, k]; return ask(`${k === 'wall' ? '壁紙' : '地板'} ${money(w.price)}，買了可以用在每一層`, '買', 'dealok'); }
-    snap(); st[k] = st[k].slice(); st[k][U.fl] = w.id; save(); render();
+    if (w.price && !own.includes(w.id)) { if (st.money < w.price) return toast('錢還不夠'); U.pay = [w, own, k]; return ask(`${k === 'wall' ? '壁紙' : '地板'} ${money(w.price)}，整間店一起換`, '買', 'dealok'); }
+    snap(); st[k] = [w.id, w.id, w.id]; save(); render();
   }
   A.dealok = () => { const [w, own, k] = U.pay; st.money -= w.price; own.push(w.id); shut(); deal(w, own, k); snd('ok'); };
   const dressed = () => { U.say = null; save(); };
@@ -609,7 +628,7 @@
   document.addEventListener('wheel', (e) => { if (!U.zoom || U.zi < 0 || !e.target.closest('.zoom')) return; e.preventDefault(); const o = S.by(st.mods, U.zoom).items[U.zi]; setSize((o.s || 1) * (e.deltaY < 0 ? 1.06 : 0.94)); save(); }, { passive: false });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   let seen = ''; new ResizeObserver(() => { const k = app.clientWidth + 'x' + app.clientHeight; if (k === seen) return; seen = k; if (st && U.scr === 'shop' && !drag) drawShop(); }).observe(app);
-  function fix() { if (st.music == null) st.music = true; mv = st.money; ['deco', 'wear'].forEach((k) => (st[k] = st[k] || {})); ['looks', 'found', 'orders', 'ledger', 'seen'].forEach((k) => (st[k] = st[k] || [])); S.fillPaper(st, rnd); S.regToday(st); if (st.phase === 'closed') S.nextDay(st); if (st.phase === 'open' && !st.today) st.phase = 'prep'; }
+  function fix() { S.toHall(st); if (st.music == null) st.music = true; mv = st.money; ['deco', 'wear'].forEach((k) => (st[k] = st[k] || {})); ['looks', 'found', 'orders', 'ledger', 'seen'].forEach((k) => (st[k] = st[k] || [])); S.fillPaper(st, rnd); S.regToday(st); if (st.phase === 'closed') S.nextDay(st); if (st.phase === 'open' && !st.today) st.phase = 'prep'; }
   let begin = () => {};
   const bar = (p) => { const b = $('.boot i'); if (b) b.style.setProperty('--w', Math.round(p * 100) + '%'); };
   Promise.all([S.load(), S.loadArt ? S.loadArt(bar) : 0]).then(([r]) => {

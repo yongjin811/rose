@@ -2,7 +2,7 @@
 (function () {
   const S = window.S, $ = (q, r = document) => r.querySelector(q), esc = S.esc, rnd = Math.random;
   const app = $('#app'), layer = $('#layer');
-  let st, U = { scr: 'shop', edit: false, etab: 'mod', fl: 0, sel: null, undo: [], zu: [], zoom: null, zi: -1, ztab: 'p', doll: 'mian', slot: 'dress' }, guests = [], spawnT = 0, y0 = 38, cloud = false, failCloud = false;
+  let st, U = { scr: 'shop', edit: false, etab: 'mod', fl: 0, sel: null, undo: [], zu: [], zoom: null, zi: -1, ztab: 'p', doll: 'mian', slot: 'dress' }, guests = [], crew = [], spawnT = 0, y0 = 38, cloud = false, failCloud = false;
   const freshCraft = () => ({ step: 0, note: 0, mats: [null, null, null], r: [0, 0, 0], stir: 0, ang: 0, type: 'perfume', bottle: 0, cap: 1, ribbon: 'rose', label: 1, name: '', price: 0 });
   let C = freshCraft(), W = { slot: 'dress', w: ['aline', 'plain', 'rose'], name: '', price: 0 };
   const save = (now) => { if (!S.save(st, now)) toast('這台裝置存不了進度，請到設定複製備份碼'); };
@@ -10,7 +10,9 @@
 
   // ── 小工具 ──
   let tt; function toast(s) { const t = $('#toast'); t.textContent = s; t.className = 'on'; clearTimeout(tt); tt = setTimeout(() => (t.className = ''), 2000); }
-  function box(h) { const n = layer.innerHTML ? '' : 'in'; layer.innerHTML = `<div class="box ${n}" role="dialog">${h}</div>`; }
+  // 只有「關閉」的長視窗：標題、分頁、關閉固定在最上面，往下捲也看得到
+  const CLOSE = '<div class="foot"><button class="pill p" data-a="shut">關閉</button></div>';
+  function box(h) { if (h.includes(CLOSE)) h = h.replace(CLOSE, '').replace(/^<h2>(.*?)<\/h2>(<div class="tabs">.*?<\/div>)?/, (q, t, tabs) => `<div class="bh"><h2>${t}</h2><button class="bx" data-a="shut">關閉</button>${tabs || ''}</div>`); const n = layer.innerHTML ? '' : 'in'; layer.innerHTML = `<div class="box ${n} ${h.startsWith('<div class="bh"') ? 'long' : ''}" role="dialog">${h}</div>`; }
   const shut = () => { layer.innerHTML = ''; };
   const F = S.Feel, snd = (k) => { if (st.sound) F.play(k); else F.last = performance.now(); };
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -56,7 +58,7 @@
     const H = Math.max(S.MINH, Math.round((390 * sc.clientHeight) / sc.clientWidth)), r = S.shopSvg(st, H, U.edit); y0 = r.y0;
     sc.innerHTML = `<svg viewBox="0 0 390 ${H}">${r.svg}<g id="gs"></g></svg><i class="dusk"></i>`;
     if (U.sel) { const m = $(`.mod[data-m="${U.sel}"]`); if (m) m.classList.add('sel'); }
-    guests.forEach((g) => (g.el = null)); live();
+    guests.concat(crew).forEach((g) => (g.el = null)); live();
   }
   const asker = () => guests.find((g) => g.asking);
   function live() {
@@ -390,10 +392,10 @@
     guests.push(g); snd('door'); live();
   }
   const modX = (m, pid) => { const xy = S.cellXY(m.cell, 0), it = m.items.find((i) => i.k === 'p' && i.id === pid); return [xy[0] + (it ? it.x : 61), Math.floor(m.cell / 3)]; };
-  function walk(g, x, fl, dt) {
+  function walk(g, x, fl, dt, v = 62) {
     if (g.fl !== fl) { g.op -= dt * 4; if (g.op <= 0) { g.fl = fl; g.x = S.clamp(x - 40, 20, 370); } return false; }
     if (g.op < 1) g.op = Math.min(1, g.op + dt * 4);
-    const d = x - g.x, s = 62 * dt; g.step = (g.step || 0) + dt * 9; if (Math.abs(d) <= s) { g.x = x; g.step = 0; return true; } g.x += Math.sign(d) * s; g.dir = Math.sign(d); return false;
+    const d = x - g.x, s = v * dt; g.step = (g.step || 0) + dt * v / 7; if (Math.abs(d) <= s) { g.x = x; g.step = 0; return true; } g.x += Math.sign(d) * s; g.dir = Math.sign(d); return false;
   }
   function stepGuest(g, dt) {
     if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) g.say = null; return; }
@@ -412,19 +414,46 @@
     else { if (g.fl !== 2) walk(g, 195, 2, dt); else if (walk(g, 195, 2, dt)) g.leave = true; if (g.leave) { g.op = 0; g.q = []; g.gone = true; } }
   }
   function drawGuest(g, root) {
-    if (!g.el || !g.el.isConnected) { root.insertAdjacentHTML('beforeend', `<g><g class="b"><g transform="scale(.345) translate(-100 -248)">${S.doll(g.sp, g.wear)}</g></g><g class="t"></g></g>`); g.el = root.lastElementChild; g.last = null; if (g.ask) { g.el.setAttribute("data-a", "ask"); g.el.style.cursor = "pointer"; } }
-    const y = y0 + g.fl * S.RH + 140; g.el.setAttribute('transform', `translate(${g.x.toFixed(1)} ${y})`); g.el.setAttribute('opacity', Math.max(0, g.op).toFixed(2));
+    if (!g.el || !g.el.isConnected) { root.insertAdjacentHTML('beforeend', `<g><g class="b"><g transform="scale(${g.k || 0.345}) translate(-100 -248)">${S.doll(g.sp, g.wear)}</g></g><g class="t"></g></g>`); g.el = root.lastElementChild; g.last = null; if (g.ask) { g.el.setAttribute("data-a", "ask"); g.el.style.cursor = "pointer"; } }
+    const y = y0 + g.fl * S.RH + 140; g.el.setAttribute('transform', `translate(${g.x.toFixed(1)} ${(y + (g.dy || 0)).toFixed(1)})`); g.el.setAttribute('opacity', Math.max(0, g.op).toFixed(2));
     g.el.firstElementChild.setAttribute('transform', `rotate(${(Math.sin(g.step || 0) * 3).toFixed(1)}) translate(0 ${(-Math.abs(Math.sin(g.step || 0)) * 2.4).toFixed(1)})`);
     const k = (g.say || '') + (g.pt > 0 ? g.plus : ''); if (k !== g.last) {
       g.last = k; const w = (g.say || '').length * 10.5 + 14, bx = S.clamp(-w / 2, 6 - g.x, 384 - g.x - w);
       g.el.lastElementChild.innerHTML = (g.say ? `<g class="bub"><rect x="${bx}" y="-112" width="${w}" height="20" rx="8" fill="#fffdfa" stroke="#c9a15f" stroke-width=".9"/><text x="${bx + w / 2}" y="-98" font-size="10.5" text-anchor="middle" fill="#4a3236">${g.say}</text></g>` : '') + (g.pt > 0 ? `<text class="pls" y="-116" font-size="13" text-anchor="middle" fill="#9c4a5e" stroke="#fff" stroke-width="3" paint-order="stroke">${g.plus}</text>` : '');
     }
   }
+  // ── 店員自己走動：輪流離開娃娃角巡櫃子、招呼客人，再回去休息。佈置、放大櫃子時都在原位；不寫進存檔 ──
+  const TIDY = { shelf: ['瓶身擦亮了。', '這層聞起來好舒服。', '標籤朝前，好了。'], rack: ['衣架排整齊了。', '這件今天特別好看。'], table: ['桌花再往左一點。', '這樣擺剛剛好。'], counter: ['今天的帳很清楚。', '緞帶還夠用。'], taster: ['試香紙補好了。'], acc: ['珍珠要輕輕放。'], window: ['櫥窗亮亮的。'], sofa: ['抱枕拍鬆了。'], flower: ['花換過水了。', '玫瑰開得正好。'] }, HI = ['歡迎光臨。', '慢慢看，不急。', '想試聞可以跟我說。', '今天穿得真好看。'];
+  const pick = (l) => l[Math.floor(rnd() * l.length)];
+  function crewHome(id) { for (const m of st.mods) { const i = m.cell == null ? -1 : m.items.findIndex((q) => q.k === 'doll' && q.id === id); if (i >= 0) { const q = m.items[i]; return { m, i, x: S.cellXY(m.cell, 0)[0] + q.x, fl: Math.floor(m.cell / 3), dy: S.MODS[m.t].sh[q.sh][0] + (q.dy || 0) - 139, k: 0.372 * (q.s || 1) }; } } return null; }
+  const crewItem = (h, on) => { const e = $(`.mod[data-m="${h.m.id}"] .it[data-i="${h.i}"]`); if (e) e.style.visibility = on ? '' : 'hidden'; };
+  function crewPlan(c, h) {
+    const g = st.phase === 'open' && guests.filter((x) => x.op >= 1 && !x.ask && x.wait > 0)[0], ms = st.mods.filter((m) => m.cell != null && !S.MODS[m.t].doll); c.q = [];
+    if (g && rnd() < 0.7) c.q.push([g.x + (g.x > 195 ? -40 : 40), g.fl, pick(HI)]);
+    for (let n = c.q.length ? 0 : 1 + Math.floor(rnd() * 2); n > 0 && ms.length; n--) { const m = ms.splice(Math.floor(rnd() * ms.length), 1)[0]; c.q.push([S.cellXY(m.cell, 0)[0] + (S.MODS[m.t].w === 2 ? 60 + rnd() * 130 : 40 + rnd() * 42), Math.floor(m.cell / 3), rnd() < 0.6 && TIDY[m.t] ? pick(TIDY[m.t]) : null]); }
+  }
+  function stepCrew(dt) {
+    if (U.edit || calm) { crew = []; return; }
+    if (U.scr !== 'shop' || U.zoom || layer.innerHTML) return;
+    const root = $('#gs'); if (!root) return;
+    Object.keys(S.DOLLS).forEach((id, n) => { if (!crew.some((c) => c.id === id)) crew.push({ id, sp: S.DOLLS[id].sp, op: 1, q: [], rest: 1.6 + n * 5, wait: 0 }); });
+    crew.forEach((c) => {
+      const h = crewHome(c.id); if (!h) { if (c.el) c.el.remove(); c.el = null; c.out = false; c.rest = 3; return; }
+      c.wear = st.wear[c.id]; c.k = h.k;
+      if (!c.out) { c.rest -= dt; if (c.rest > 0 || crew.filter((x) => x.out).length > 1) return; crewPlan(c, h); if (!c.q.length) { c.rest = 5; return; } Object.assign(c, { out: true, x: h.x, fl: h.fl, dy: h.dy, op: 1, step: 0, wait: 0, say: null }); }
+      const a = c.q[0], down = (to) => { const d = to - c.dy; c.dy += Math.sign(d) * Math.min(Math.abs(d), 60 * dt); return c.dy === to; };
+      if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) c.say = null; }
+      else if (a) { if (down(0) && walk(c, S.clamp(a[0], 24, 366), a[1], dt, 40)) { c.q.shift(); c.say = a[2]; c.wait = 2.4 + rnd() * 2; } }
+      else if (walk(c, h.x, h.fl, dt, 40) && down(h.dy)) { c.out = false; c.rest = 6 + rnd() * 9; if (c.el) c.el.remove(); c.el = null; crewItem(h, true); return; }
+      const was = c.el && c.el.isConnected; drawGuest(c, root); if (!was) { crewItem(h, false); c.el.setAttribute('data-a', 'crewpat'); c.el.setAttribute('data-v', c.id); c.el.style.cursor = 'pointer'; }
+    });
+  }
   let lastT = 0, saveT = 0;
   function frame(t) {
     const dt = Math.min(0.2, (t - lastT) / 1000 || 0); lastT = t; rollMoney(dt); tick(dt * (st.speed || 1)); requestAnimationFrame(frame);
   }
   function tick(dt) {
+    if (st) stepCrew(dt / (st.speed || 1));
     if (st.phase === 'open' && !layer.innerHTML) {
       spawnT -= dt; if (st.today.left > 0 && spawnT <= 0 && guests.length < 5) { spawn(); spawnT = 4.5 + rnd() * 3; }
       guests.forEach((g) => { stepGuest(g, dt); if (g.pt > 0) g.pt -= dt; });
@@ -490,6 +519,7 @@
     },
     slot(v) { if (U.scr === 'sew') { if (W.slot !== v) { W.slot = v; W.w = [S.STYLES.find((s) => s.slot === v && s.lv <= st.lv) ? S.STYLES.find((s) => s.slot === v && s.lv <= st.lv).id : S.STYLES.find((s) => s.slot === v).id, W.w[1], W.w[2]]; } } else U.slot = v; render(); },
     tuck() { const w = st.wear[U.doll]; if (!S.canTuck(w)) return; w.top[3] = S.tucked(w) ? 0 : 1; dressed(); snd('cloth'); render(); sparkle(); },
+    crewpat(v) { const c = crew.find((x) => x.id === v); if (!c || !c.out) return; c.say = pick(S.DOLLS[v].pat); c.wait = 2.6; c.step = 0; snd('soft'); },
     style(v) {
       if (v && st.lv < S.style(v).lv) return toast(`店面 ${S.style(v).lv} 級開放`);
       if (U.scr === 'sew') W.w = [v, W.w[1], W.w[2]];
@@ -585,7 +615,7 @@
   Promise.all([S.load(), S.loadArt ? S.loadArt(bar) : 0]).then(([r]) => {
     cloud = r.cloud; failCloud = r.fail; const fresh = !r.st; st = r.st || S.newGame(); fix();
     const aw = !fresh && st.phase === 'prep' ? S.away(st, Date.now() - (st.at || Date.now())) : 0;
-    S.ui = { tick, get st() { return st; }, set st(v) { st = v; }, U, A, render, get C() { return C; }, get guests() { return guests; } };
+    S.ui = { tick, get st() { return st; }, set st(v) { st = v; }, U, A, render, get C() { return C; }, get guests() { return guests; }, get crew() { return crew; } };
     save(); render(); requestAnimationFrame(frame); if (S.keepAll) S.keepAll();
     let late = 0; S.onArt = () => { clearTimeout(late); late = setTimeout(() => { if (!drag) render(); }, 400); };
     begin = () => { if (fresh) layer.innerHTML = S.doorHtml(); else if (aw > 0) box(`<h2>歡迎回來</h2><p>你不在時，店員幫忙顧店，賺了 ${money(aw)}。</p><div class="foot"><button class="pill p" data-a="shut2">謝謝大家</button></div>`); else if (!S.NOSAVE) paperOnce(); };

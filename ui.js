@@ -18,7 +18,7 @@
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
   const tune = () => F.music(!!st.music && !document.hidden && !$('.gift'));
   F.on = () => !!st && !!(st.sound || st.music); F.onTouch = () => { if (st) tune(); };
-  const NAV = [['shop', '店面', 'M4 12L6 5H22L24 12M5 13V24H23V13M4 12Q7 16 10 12Q14 16 18 12Q21 16 24 12M11 24V17H17V24'], ['craft', '調香', 'M11 4H17M12 4V9Q5 12 5 18Q5 24 14 24Q23 24 23 18Q23 12 16 9V4M6 17H22'], ['sew', '裁縫', 'M5 23L21 7M19 5Q23 3 24 7Q22 10 19 9ZM5 23Q14 25 14 19Q14 14 21 18'], ['wear', '衣櫃', 'M14 9Q11 5 14 4Q18 4 16 8L14 10L25 18H3L14 10M7 18V24H21V18'], ['book', '帳本', 'M6 4H22V24H6ZM10 4V24M14 10H19M14 15H19']];
+  const NAV = [['shop', '店面', 'M4 12L6 5H22L24 12M5 13V24H23V13M4 12Q7 16 10 12Q14 16 18 12Q21 16 24 12M11 24V17H17V24'], ['craft', '調香', 'M11 4H17M12 4V9Q5 12 5 18Q5 24 14 24Q23 24 23 18Q23 12 16 9V4M6 17H22'], ['sew', '裁縫', 'M5 23L21 7M19 5Q23 3 24 7Q22 10 19 9ZM5 23Q14 25 14 19Q14 14 21 18'], ['flo', '花藝', 'M14 12Q8 10 9 5Q12 5 14 8Q16 5 19 5Q20 10 14 12ZM14 12V24M14 19Q8 20 6 15Q12 14 14 19ZM14 21Q20 21 22 16Q16 15 14 21Z'], ['wear', '衣櫃', 'M14 9Q11 5 14 4Q18 4 16 8L14 10L25 18H3L14 10M7 18V24H21V18'], ['book', '帳本', 'M6 4H22V24H6ZM10 4V24M14 10H19M14 15H19']];
   const nav = () => `<nav class="nav">${NAV.map((n) => `<button data-a="go" data-v="${n[0]}" class="${U.scr === n[0] ? 'on' : ''}"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${n[2]}"/></svg>${n[1]}</button>`).join('')}</nav>`;
   let mv = 0; // 畫面上的錢，慢慢滾到實際數字
   const top = () => `<header class="top"><b>第 ${st.day} 天</b><span class="lv">Lv ${st.lv}</span><div class="bar"><i style="width:${st.lv >= S.MAXLV ? 100 : Math.round((st.xp / S.need(st.lv)) * 100)}%"></i></div><b class="money">${money(mv)}</b></header>`;
@@ -38,11 +38,11 @@
   const keep = {}; // 橫向捲動位置，重畫後保持原位
   function render() {
     app.querySelectorAll('[data-k]').forEach((e) => (keep[e.dataset.k] = [e.scrollLeft, e.scrollTop]));
-    app.innerHTML = top() + `<main class="main ${was.scr && was.scr !== U.scr ? 'in' : ''}">${{ shop: shopView, craft: craftView, sew: sewView, wear: wearView, book: bookView }[U.scr]()}</main>` + (U.edit ? editBar() : nav()) + (U.zoom ? zoomView() : '');
+    app.innerHTML = top() + `<main class="main ${was.scr && was.scr !== U.scr ? 'in' : ''}">${{ shop: shopView, craft: craftView, sew: sewView, flo: floView, wear: wearView, book: bookView }[U.scr]()}</main>` + (U.edit ? editBar() : nav()) + (U.zoom ? zoomView() : '');
     app.querySelectorAll('[data-k]').forEach((e) => { const k = keep[e.dataset.k]; if (k) { e.scrollLeft = k[0]; e.scrollTop = k[1]; } });
     if (U.zoom && U.zoom !== was.zoom && !calm) { const f = $('.zoom'), o = U.zfrom; f.classList.add(was.zoom ? (U.zdir < 0 ? 'left' : 'right') : 'grow'); if (o && !was.zoom) f.style.setProperty('--o', o[0] + 'px ' + o[1] + 'px'); }
     was = { scr: U.scr, zoom: U.zoom };
-    if (U.scr === 'shop') drawShop();
+    if (U.scr === 'shop') drawShop(); if (U.scr === 'flo') floDraw();
   }
 
   // ── 店面 ──
@@ -56,10 +56,12 @@
   function drawShop() {
     const sc = $('.scene'); if (!sc) return;
     const H = Math.max(S.MINH, Math.round((390 * sc.clientHeight) / sc.clientWidth)), r = S.shopSvg(st, H, U.edit); y0 = r.y0;
-    sc.innerHTML = `<svg viewBox="0 0 390 ${H}">${r.svg}<g id="gs"></g></svg><i class="dusk"></i>`;
+    sc.innerHTML = `<svg viewBox="0 0 390 ${H}">${r.svg}<g id="gs"></g></svg><i class="dusk"></i>${U.edit || calm || !(S.has && S.has('garland')) ? '' : petals}`;
     if (U.sel) { const m = $(`.mod[data-m="${U.sel}"]`); if (m) m.classList.add('sel'); }
     guests.concat(crew).forEach((g) => (g.el = null)); live();
   }
+  // 店裡偶爾飄下幾片花瓣
+  const petals = `<div class="ptl" aria-hidden="true">${[[8, 19, -3], [27, 23, -14], [46, 21, -8], [66, 25, -19], [84, 20, -11], [94, 24, -5]].map((p, i) => `<i style="left:${p[0]}%;animation-duration:${p[1]}s;animation-delay:${p[2]}s;--c:${['#f3c9cd', '#fbeee2', '#e6a9b2'][i % 3]}"></i>`).join('')}</div>`;
   const asker = () => guests.find((g) => g.asking);
   function live() {
     const d = $('.dusk'); if (d) { const t = st.today, k = st.phase === 'open' && t ? t.guests / Math.max(1, t.guests + t.left) : 0; d.style.opacity = Math.max(0, (k - 0.4) / 0.6).toFixed(2); }
@@ -81,8 +83,8 @@
   const spots = () => Object.fromEntries(st.mods.filter((m) => m.cell != null).map((m) => [m.id, S.cellXY(m.cell, y0)]));
   function glide(from) { if (calm) return; st.mods.forEach((m) => { const a = from[m.id], g = m.cell != null && $(`.mod[data-m="${m.id}"]`); if (!g || !g.animate) return; const b = S.cellXY(m.cell, y0), T2 = (p, k = '') => `translate(${p[0]}px,${p[1]}px)${k}`; if (!a) g.animate([{ opacity: 0, transform: T2([b[0], b[1] - 14]) }, { opacity: 1, transform: T2(b) }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' }); else if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 1) g.animate([{ transform: T2(a) }, { transform: T2(b) }], { duration: 320, easing: 'cubic-bezier(.25,1.15,.4,1)' }); }); }
   // 放下物品：輕輕壓一下再彈回來；聲音跟材質走
-  const matSnd = (o) => { if (!o) return 'drop'; if (o.k === 'p') { const p = S.prod(st, o.id); return p && p.kind === 'cloth' ? 'cloth' : p && p.type === 'sachet' ? 'cloth' : 'glass'; } return o.k === 'doll' ? 'cloth' : ['vase', 'frame', 'mirror'].includes(o.id) ? 'glass' : 'drop'; };
-  function settle() { const g = $(`.zoom .it[data-i="${U.zi}"]`), t = g && g.getAttribute('transform'); if (!g || calm || !t) return; const t0 = performance.now(), go = (n) => { if (!g.isConnected || (drag && drag.z)) return; const q = Math.min(1, (n - t0) / 340), k = Math.sin(q * Math.PI * 2.2) * (1 - q) * 0.09; g.setAttribute('transform', q < 1 ? `${t} scale(${(1 + k).toFixed(3)} ${(1 - k).toFixed(3)})` : t); if (q < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }
+  const matSnd = (o) => { if (!o) return 'drop'; if (o.k === 'p') { const p = S.prod(st, o.id); return p && p.kind === 'cloth' ? 'cloth' : p && p.type === 'sachet' ? 'cloth' : 'glass'; } return o.k === 'doll' ? 'cloth' : o.k === 'f' || ['vase', 'frame', 'mirror'].includes(o.id) ? 'glass' : 'drop'; };
+  function settle() { const g = $(`.zoom .it[data-i="${U.zi}"]`), t = g && g.getAttribute('transform'); if (!g || calm || !t) return; const t0 = performance.now(), go = (n) => { if (!g.isConnected || (drag && drag.z)) return; const q = S.clamp((n - t0) / 340, 0, 1), k = Math.sin(q * Math.PI * 2.2) * (1 - q) * 0.09; g.setAttribute('transform', q < 1 ? `${t} scale(${(1 + k).toFixed(3)} ${(1 - k).toFixed(3)})` : t); if (q < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }
   let drag = null, tapT = 0, tapI = -1, quiet = 0;
   const fing = new Map(); // 放大畫面上的手指
   // 畫面重畫時手指不會斷：抓在不會被換掉的外框上
@@ -123,6 +125,7 @@
     drag.out = e.clientY > $('.zoom').getBoundingClientRect().bottom + 8; $('.full').classList.toggle('away', drag.out);
   }
   app.addEventListener('pointerdown', (e) => {
+    if (U.scr === 'flo' && floDown(e)) return;
     const f = e.target.closest('#flask'); if (f) { drag = { flask: 1, x: e.clientX, y: e.clientY }; hold(f, e); return; }
     if (U.zoom) { if (e.target.closest('.zoom')) zoomDown(e); else { const b = e.target.closest('[data-a="zadd"]'); if (b) drag = { z: 'tray', v: b.dataset.v, sx: e.clientX, sy: e.clientY }; } return; }
     if (U.edit) { const g = e.target.closest('.mod'); if (g) { const svg = g.ownerSVGElement, p = pt(svg, e), m = S.by(st.mods, +g.dataset.m), xy = S.cellXY(m.cell, y0); drag = { mod: m, g, svg, dx: p[0] - xy[0], dy: p[1] - xy[1], sx: e.clientX, sy: e.clientY, on: false }; hold(svg, e); } }
@@ -141,6 +144,7 @@
     if (lpAt && Math.hypot(e.clientX - lpAt[0], e.clientY - lpAt[1]) > 9) clearTimeout(lp);
     if (fing.has(e.pointerId)) fing.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!drag) return;
+    if (drag.fl) return floMove(e);
     if (drag.z) return zoomMove(e);
     if (drag.flask) { const d = Math.hypot(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; stir(d / 9); return; }
     const p = pt(drag.svg, e);
@@ -155,7 +159,7 @@
   });
   function endDrag(e) {
     fing.delete(e.pointerId);
-    if (!drag) return; const d = drag; drag = null;
+    if (!drag) return; const d = drag; drag = null; if (d.fl) return floEnd(e, d);
     if (d.z === 'swipe') { const x = e.clientX - d.sx; if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(e.clientY - d.sy) * 1.5) { quiet = Date.now(); A.znext(x < 0 ? 1 : -1); } return; }
     if (d.z === 'tray') return;
     if (d.z) { quiet = Date.now(); const it = S.by(st.mods, U.zoom).items[U.zi]; if (d.out) A.zdel(); save(); zoomDraw(); if (!d.out && d.on && it) { snd(matSnd(it)); settle(); } return; }
@@ -179,7 +183,7 @@
     if (!tabs.some((t) => t[0] === U.ztab)) U.ztab = 'p';
     let row = '';
     if (U.ztab === 'p') row = st.prods.map((p) => chip('zadd', 'p:' + p.id, S.prodSvg(p), esc(p.name.slice(0, 6)), { n: p.stock })).join('') || '<p style="margin:auto">還沒有商品，先去調香或裁縫</p>';
-    else if (U.ztab === 'd') row = S.DECOS.filter((x) => !x.gift || S.decoLeft(st, x.id)).sort((a, b) => !!b.gift - !!a.gift).map((x) => { const n = S.decoLeft(st, x.id); return chip('zadd', 'd:' + x.id, S.decoSvg(x.id), x.name, { sub: st.lv < x.lv ? 'Lv ' + x.lv : n ? '有 ' + n + ' 個' : money(x.price), off: st.lv < x.lv || (!n && st.money < x.price) }); }).join('');
+    else if (U.ztab === 'd') row = S.floLeft(st).map((id) => chip('zadd', 'f:' + id, S.floIcon(st.flo[id]), esc(st.flo[id].n.slice(0, 6)), { sub: '花架' })).join('') + chip('go', 'flo', '<svg viewBox="0 0 28 28" fill="none" stroke="#9c4a5e" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="' + NAV.find((n) => n[0] === 'flo')[2] + '"/></svg>', '去插花') + S.DECOS.filter((x) => !x.gift || S.decoLeft(st, x.id)).sort((a, b) => !!b.gift - !!a.gift).map((x) => { const n = S.decoLeft(st, x.id); return chip('zadd', 'd:' + x.id, S.decoSvg(x.id), x.name, { sub: st.lv < x.lv ? 'Lv ' + x.lv : n ? '有 ' + n + ' 個' : money(x.price), off: st.lv < x.lv || (!n && st.money < x.price) }); }).join('');
     else row = Object.keys(S.DOLLS).map((k) => chip('zadd', 'doll:' + k, S.dollSvg(S.DOLLS[k].sp, st.wear[k], { only: 1 }), S.DOLLS[k].name)).join('');
     return `<section class="full"><div class="head"><button class="arr" data-a="znext" data-v="-1" aria-label="上一個櫃子">‹</button><b>${d.name}</b><button class="arr" data-a="znext" data-v="1" aria-label="下一個櫃子">›</button><span style="flex:1"></span><button class="pill" data-a="zundo" ${U.zu.length ? '' : 'disabled'}>復原</button><button class="pill p" data-a="zdone">完成</button></div><div class="zoom"><svg viewBox="-2 -4 ${(d.w === 2 ? 246 : 122) + 4} 146"></svg></div>
       <div class="hint">拖曳移動　雙指或拉圓點縮放　點兩下翻轉　往下拖收回</div>
@@ -288,11 +292,67 @@
     return w;
   }
 
+  // ── 花藝：點花材就插進去；拖花頭移動、雙指縮放、點兩下翻面、拖出瓶外收回 ──
+  const floFresh = () => ({ v: 'v2', s: [], sel: -1, tab: 'main', id: null, undo: [], name: '' });
+  let B = floFresh(); // 正在插的這一盆
+  const FT = [['vase', '花器'], ['main', '主花'], ['fill', '配花'], ['leaf', '葉材']];
+  const floOld = () => (B.id ? st.flo[B.id] : null), floSnap = () => { B.undo.push(JSON.stringify([B.v, B.s])); if (B.undo.length > 40) B.undo.shift(); };
+  function floView() {
+    const row = B.tab === 'vase' ? S.VASES.map((v) => chip('fvase', v.id, S.pic('z_' + v.id), v.name, { on: B.v === v.id, off: st.lv < v.lv, sub: st.lv < v.lv ? 'Lv ' + v.lv : money(v.price) }))
+      : S.FLOWERS.filter((f) => f.role === B.tab).map((f) => chip('fadd', f.id, S.pic('f_' + f.id), f.name, { off: st.lv < f.lv, sub: st.lv < f.lv ? 'Lv ' + f.lv : money(f.price), n: B.s.filter((q) => q[0] === f.id).length || '' }));
+    const n = Object.keys(st.flo).length;
+    return `<div class="stage room flo"><svg id="fsv" viewBox="0 0 200 272" preserveAspectRatio="xMidYMax meet"></svg><div class="rib">${B.id ? '重新插這一盆' : '插一盆，擺進店裡'}</div>
+      <div class="side"><button class="pill" data-a="fauto">幫我插</button><button class="pill" data-a="fundo" ${B.undo.length ? '' : 'disabled'}>復原</button><button class="pill" data-a="frack">花架 ${n}</button></div><div class="say"></div></div>
+      <div class="tabs four">${FT.map((x) => `<button data-a="ftab" data-v="${x[0]}" class="${B.tab === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div><div class="row" style="flex:0 0 84px" data-k="f${B.tab}">${row.join('')}</div>
+      <div class="foot"><button class="pill" data-a="fclear" ${B.s.length || B.id ? '' : 'disabled'}>重來</button><button class="pill p" data-a="fdone" ${B.s.length ? '' : 'disabled'}>完成　${money(S.floCost(B, floOld()))}</button></div>`;
+  }
+  function floDraw() {
+    const s = $('#fsv'); if (!s) return; const t = S.has('m_taster') ? S.ph.dyed('m_taster', 'cream') : null;
+    s.innerHTML = (S.has('hall') ? S.ph.use(S.ph.hallBig(st.wall[0], st.floor[0]), -160, 262 - 924 * S.HLINE, 520, 924) : '') + (t ? `<ellipse cx="100" cy="258" rx="92" ry="12" fill="url(#shd)"/><svg x="-2" y="211.5" width="204" height="140" viewBox="0 58 122 84">${S.ph.use(t, ...S.MODFIT.taster)}</svg>` : '') + S.floSvg(B, B.sel);
+    floSay();
+  }
+  function floSay() { const e = $('.flo .say'); if (!e) return; const r = S.floScore(B), f = B.s[B.sel] && S.flower(B.s[B.sel][0]); e.innerHTML = `<b>${B.s.length} 枝</b>${B.s.length ? pearls(r.s) : ""}<span>${f && f.word ? f.name + '：' + f.word : r.say}</span>`; }
+  const floPt = (e) => pt($('#fsv'), e);
+  function floDown(e) {
+    if (layer.innerHTML) return false; const c = e.target.closest('[data-a="fadd"]'); if (c) { drag = { fl: 'tray', v: c.dataset.v, sx: e.clientX, sy: e.clientY }; return true; }
+    const s = e.target.closest('#fsv'); if (!s) return false; if (e.isPrimary) fing.clear(); fing.set(e.pointerId, { x: e.clientX, y: e.clientY }); hold(s, e); e.preventDefault();
+    if (fing.size === 2 && B.s[B.sel]) { floSnap(); drag = { fl: 'pinch', d0: gap(), s0: B.s[B.sel][3] }; return true; }
+    if (fing.size > 1) return true;
+    const g = e.target.closest('.fh'); if (!g) { if (B.sel >= 0) { B.sel = -1; floDraw(); } return true; }
+    const i = +g.dataset.i, p = floPt(e), q = B.s[i], now = Date.now(); if (B.sel === i && tapI === 'f' + i && now - tapT < 350) { floSnap(); q[4] = q[4] ? 0 : 1; tapT = 0; snd('soft'); } else tapT = now; tapI = 'f' + i;
+    B.sel = i; floDraw(); drag = { fl: 'move', dx: p[0] - q[1], dy: p[1] - q[2], sx: e.clientX, sy: e.clientY, on: false }; return true;
+  }
+  function floMove(e) {
+    const d = drag;
+    if (d.fl === 'tray') { const up = d.sy - e.clientY; if (up < 14 || up < Math.abs(e.clientX - d.sx)) return; drag = null; quiet = Date.now(); if (!floAdd(d.v, floPt(e))) return; hold($('#fsv'), e); drag = { fl: 'move', dx: 0, dy: 6, sx: -99, sy: -99, on: true, fresh: true }; return; }
+    const q = B.s[B.sel]; if (!q) return;
+    if (d.fl === 'pinch') { if (fing.size === 2) { q[3] = Math.round(S.clamp((d.s0 * gap()) / d.d0, 0.55, 1.6) * 100) / 100; floDraw(); } return; }
+    if (!d.on) { if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4) return; d.on = true; tapT = 0; floSnap(); }
+    const p = floPt(e); q[1] = Math.round(S.clamp(p[0] - d.dx, 10, 190) * 2) / 2; q[2] = Math.round(S.clamp(p[1] - d.dy, 12, S.mouthY(B.v) + 30) * 2) / 2; S.floNudge($('#fsv'), B, B.sel);
+    d.out = e.clientY > $('.flo.stage').getBoundingClientRect().bottom + 6; $('.main').classList.toggle('away', d.out);
+  }
+  function floEnd(e, d) {
+    if (d.fl === 'tray') return; quiet = Date.now(); if (d.fl === 'move' && !d.on) return; const i = B.sel;
+    if (d.out) { B.s.splice(i, 1); B.sel = -1; snd('soft'); render(); return toast('這一枝收回去了'); }
+    render(); floBob(i); snd(d.fl === 'pinch' ? 'soft' : 'leaf');
+  }
+  // 插好那一下：花頭輕輕晃一晃
+  function floBob(i) { const b = $(`.fh[data-i="${i}"] .bl`); if (!b || calm) return; const t0 = performance.now(), go = (n) => { if (!b.isConnected) return; const q = S.clamp((n - t0) / 620, 0, 1), k = Math.sin(q * Math.PI * 3.4) * (1 - q); b.setAttribute('transform', q < 1 ? `rotate(${(k * 9).toFixed(2)}) scale(${(1 + k * 0.05).toFixed(3)})` : ''); if (q < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }
+  function floAdd(id, p) {
+    const f = S.flower(id); if (st.lv < f.lv) { toast(`店面 ${f.lv} 級開放`); return false; } if (B.s.length >= S.FMAX) { toast('瓶子插滿了，先收回幾枝'); return false; }
+    const q = p || S.floSpot(B, id, rnd); if (S.floCost({ v: B.v, s: B.s.concat([[id]]) }, floOld()) > st.money) { toast('錢還不夠買這一枝'); return false; }
+    floSnap(); B.s.push([id, q[0], S.clamp(q[1], 12, S.mouthY(B.v) + 30), 1, rnd() < 0.5 ? 1 : 0]); B.sel = B.s.length - 1; render(); if (!p) { floBob(B.sel); snd('leaf'); } return true;
+  }
+  function floRack() {
+    const l = Object.keys(st.flo);
+    box(`<h2>花架</h2>${l.length ? l.map((id) => { const a = st.flo[id], m = S.floAt(st, id); return `<div class="od fr">${S.floIcon(a)}<div><b style="font-weight:600">${esc(a.n)}</b><br><small>${S.floWord(a) || '自然的綠意'}</small><br><small>${m ? '擺在' + S.MODS[m.t].name + (m.cell == null ? '（倉庫）' : '') : '還在花架上'}</small></div><div class="btns"><button data-a="fredo" data-v="${id}">重新插</button>${m ? '' : `<button data-a="fput" data-v="${id}">擺出去</button>`}<button data-a="fdel" data-v="${id}">拆掉</button></div></div>`; }).join('') : '<p>插好的花會收在這裡。</p>'}${CLOSE}`);
+  }
+
   // ── 帳本 ──
   function bookView() {
     const l = st.ledger, t = l[l.length - 1], ds = l.slice(-7), mx = Math.max(1, ...ds.map((d) => d.profit));
     const ps = st.prods.slice().sort((a, b) => b.on - a.on || (b.hist[b.hist.length - 1] || 0) - (a.hist[a.hist.length - 1] || 0));
-    return `<div class="pad" data-k="book"><h3>${t ? '第 ' + t.day + ' 天結算' : '還沒開過店'}<small>成本＝賣出商品的成本＋廣告</small></h3>
+    return `<div class="pad" data-k="book"><h3>${t ? '第 ' + t.day + ' 天結算' : '還沒開過店'}<small>成本＝賣出商品＋廣告＋花材</small></h3>
       <div class="big"><div>進帳<b>${money(t ? t.income : 0)}</b></div><div>成本<b>${money(t ? t.cost : 0)}</b></div><div class="hot">盈利<b>${money(t ? t.profit : 0)}</b></div></div>
       ${ds.length > 1 ? `<div class="days">${ds.map((d) => `<div>${money(d.profit)}<i style="height:${Math.max(2, (Math.max(0, d.profit) / mx) * 34)}px"></i>第 ${d.day} 天</div>`).join('')}</div>` : ''}
       <h3>商品<small>熱賣的多做，滯銷的打廣告或下架</small></h3>${ps.map((p) => {
@@ -354,7 +414,7 @@
       <p style="font-size:13px">${cloud ? '進度存在你的帳號，手機和電腦共用。' : failCloud ? '目前連不到雲端，進度先存在這台裝置。' : '進度存在這台裝置。'}</p><div class="foot"><button class="pill" data-a="reset">重新開始</button><button class="pill p" data-a="setok">完成</button></div>`);
   }
   function helpBox() {
-    box(`<h2>歡迎來到香氛衣舍</h2><div style="text-align:left;line-height:1.75"><p>這間店交給你了。</p><p><b>店面</b>：點櫃子放大，用手指拖曳、雙指縮放來擺設。長按櫃子就能搬動，跟別的櫃子互換。</p><p><b>調香、裁縫</b>：做出自己的香氛和衣服。</p><p><b>衣櫃</b>：幫三位店員穿搭。店員穿的款式會比較好賣。</p><p><b>開店後</b>：到帳本看哪個好賣，決定多做、廣告或下架。</p></div><div class="foot"><button class="pill p" data-a="shut2">開始</button></div>`);
+    box(`<h2>歡迎來到香氛衣舍</h2><div style="text-align:left;line-height:1.75"><p>這間店交給你了。</p><p><b>店面</b>：點櫃子放大，用手指拖曳、雙指縮放來擺設。長按櫃子就能搬動，跟別的櫃子互換。</p><p><b>調香、裁縫</b>：做出自己的香氛和衣服。</p><p><b>花藝</b>：買花材，把花拖進瓶裡，插好擺進店裡，客人會多一點。</p><p><b>衣櫃</b>：幫三位店員穿搭。店員穿的款式會比較好賣。</p><p><b>開店後</b>：到帳本看哪個好賣，決定多做、廣告或下架。</p></div><div class="foot"><button class="pill p" data-a="shut2">開始</button></div>`);
   }
   function news() {
     if (!st.news || !st.news.length) return false;
@@ -521,13 +581,14 @@
       if (!up && Date.now() - quiet < 350) return;
       const m = S.by(st.mods, U.zoom), i = v.indexOf(':'), k = v.slice(0, i), id = k === 'p' ? +v.slice(i + 1) : v.slice(i + 1); let was = null;
       if (k === 'd') { const d = S.by(S.DECOS, id); if (st.lv < d.lv) return toast(`店面 ${d.lv} 級開放`); if (d.gift && !S.decoLeft(st, id)) return toast('已經擺出來了'); if (!S.decoLeft(st, id) && st.money < d.price) return toast('錢還不夠'); }
+      if (k === 'f' && (!st.flo[id] || S.floAt(st, id))) return;
       if (k === 'doll') { was = st.mods.map((q) => [q, q.items.slice()]); st.mods.forEach((q) => (q.items = q.items.filter((o) => !(o.k === 'doll' && o.id === id)))); }
       zsnap(); const n = S.place(st, m, { k, id }, U.zi >= 0 && m.items[U.zi] ? m.items[U.zi].sh : null);
       if (!n) { U.zu.pop(); U.zi = -1; if (was) was.forEach((q) => (q[0].items = q[1])); return toast('這個櫃子滿了'); }
       if (k === 'd') { if (S.decoLeft(st, id)) st.deco[id]--; else st.money -= S.by(S.DECOS, id).price; } if (k === 'p') S.prod(st, id).on = true;
       U.zi = m.items.length - 1; if (!up) snd(matSnd(m.items[U.zi])); save(); render(); zoomDraw(); if (!up) settle();
     },
-    zdel() { const m = S.by(st.mods, U.zoom), o = m.items[U.zi]; if (!o) return; m.items.splice(U.zi, 1); U.zi = -1; fing.clear(); if (o.k === 'd') st.deco[o.id] = S.decoLeft(st, o.id) + 1; snd('drop'); toast(o.k === 'd' ? '收回倉庫，可以再拿出來放' : '從這個櫃子收回'); render(); },
+    zdel() { const m = S.by(st.mods, U.zoom), o = m.items[U.zi]; if (!o) return; m.items.splice(U.zi, 1); U.zi = -1; fing.clear(); if (o.k === 'd') st.deco[o.id] = S.decoLeft(st, o.id) + 1; snd('drop'); toast(o.k === 'f' ? '收回花架，可以再拿出來放' : o.k === 'd' ? '收回倉庫，可以再拿出來放' : '從這個櫃子收回'); render(); },
     note(v) { C.note = +v; render(); }, mat(v) { const m = S.mat(v); if (st.lv < m.lv) return toast(`店面 ${m.lv} 級開放`); C.mats[C.note] = v; C.r = [0, 0, 0]; C.stir = 0; snd('tap'); render(); },
     type(v) { const t = S.by(S.TYPES, v); if (st.lv < t.lv) return toast(`店面 ${t.lv} 級開放`); C.type = v; render(); }, bottle(v) { C.bottle = +v; snd('glass'); render(); }, cap(v) { C.cap = +v; snd('glass'); render(); }, ribbon(v) { C.ribbon = v; snd('cloth'); render(); }, label(v) { C.label = +v; render(); }, cprice(v) { C.price = +v; render(); },
     cback() { C.step--; render(); },
@@ -559,6 +620,18 @@
     lsave() { if (st.looks.length >= 12) return toast('穿搭簿滿了，先刪一套'); st.looks.push(JSON.parse(JSON.stringify(st.wear[U.doll]))); save(); toast('存進穿搭簿'); },
     looks() { box(`<h2>穿搭簿　${st.looks.length}／12</h2>${st.looks.length ? `<div class="grid g3">${st.looks.map((l, i) => `<div><button data-a="luse" data-v="${i}" style="width:100%">${S.dollSvg(S.DOLLS[U.doll].sp, l)}</button><button class="pill" style="height:30px;font-size:13px" data-a="ldel" data-v="${i}">刪除</button></div>`).join('')}</div>` : '<p>搭好喜歡的，按「存穿搭」就會出現在這裡。</p>'}<div class="foot"><button class="pill p" data-a="shut">關閉</button></div>`); },
     luse(v) { st.wear[U.doll] = JSON.parse(JSON.stringify(st.looks[v])); dressed(); shut(); render(); }, ldel(v) { st.looks.splice(v, 1); save(); A.looks(); },
+    ftab(v) { B.tab = v; render(); }, fvase(v) { const x = S.vase(v); if (st.lv < x.lv) return toast(`店面 ${x.lv} 級開放`); if (B.v === v) return; const d = S.mouthY(v) - S.mouthY(B.v); floSnap(); B.v = v; B.s.forEach((q) => { q[2] = Math.max(12, q[2] + d); }); snd('glass'); render(); },
+    fadd(v) { if (Date.now() - quiet < 350) return; floAdd(v); }, fundo() { const j = B.undo.pop(); if (!j) return; [B.v, B.s] = JSON.parse(j); B.sel = -1; render(); }, frack: floRack,
+    fauto() { const a = S.floAuto(B.v, st.lv, rnd); if (S.floCost(a, floOld()) > st.money) return toast('錢還不夠插滿一盆'); floSnap(); B.s = a.s; B.sel = -1; snd('glitter'); render(); B.s.forEach((q, i) => setTimeout(() => floBob(i), i * 28)); },
+    fclear() { B = Object.assign(floFresh(), { v: B.v, tab: B.tab }); render(); },
+    fdone() { B.sel = -1; const c = S.floCost(B, floOld()); if (c > st.money) return toast('錢還不夠，收回幾枝試試'); render(); box(`<h2>${B.id ? '換上新的花' : '完成這一盆'}</h2>${showcase(S.floBig(B))}<h3>名字</h3><input type="text" id="fn" maxlength="12" value="${esc(B.name || S.floName(B)).slice(0, 12)}" aria-label="花的名字"><p style="font-size:14px">${S.floBill(B)}</p><div class="foot"><button class="pill" data-a="shut">再調整</button><button class="pill p" data-a="fgo">${c ? '買下花材　' + money(c) : '完成'}</button></div>`); },
+    fgo() {
+      const lv = st.lv, n = $('#fn').value.trim() || S.floName(B), r = S.floScore(B), id = S.floMake(st, B, n, B.id); if (!id) return toast('錢還不夠');
+      const m = S.floAt(st, id) || S.floPlace(st, id), a = st.flo[id]; B = floFresh(); save(true); snd('up'); render(); layer.innerHTML = '';
+      box(`<h2>${esc(n)}</h2>${showcase(S.floBig(a))}<p class="fam">${S.floWord(a) || '自然的綠意'}</p><p>${pearls(r.s)}</p><p>${m ? '擺在' + S.MODS[m.t].name + '了，可以再調整位置' : '櫃子滿了，先收在花架上'}</p><div class="foot"><button class="pill" data-a="shut2">再插一盆</button>${m && m.cell != null ? `<button class="pill p" data-a="place" data-v="${m.id}">去看看</button>` : '<button class="pill p" data-a="go" data-v="shop">回店面</button>'}</div>`); if (st.lv !== lv) toast('店面升到 ' + st.lv + ' 級');
+    },
+    fredo(v) { const a = st.flo[v]; B = Object.assign(floFresh(), { id: v, v: a.v, s: a.s.map((q) => q.slice()), name: a.n }); shut(); U.scr = 'flo'; render(); },
+    fput(v) { const m = S.floPlace(st, v); if (!m) return toast('櫃子滿了，先挪一個位置'); save(); A.place(m.id); }, fdel(v) { ask(`拆掉「${esc(st.flo[v].n)}」？花材不會退錢`, '拆掉', 'fdel2', v); }, fdel2(v) { S.floDrop(st, v); if (B.id === v) B = floFresh(); save(); shut(); render(); floRack(); },
     more1(v) { const p = S.prod(st, +v); S.make(st, p); snd('ok'); save(); render(); toast(`${p.name} 多了 ${S.batch(p)} 份`); },
     ad(v) { if (S.advertise(st, +v)) { snd('ok'); save(); render(); toast('廣告 3 天，會有更多人注意到'); } else toast('錢還不夠'); },
     off(v) { const p = S.prod(st, +v); if (p.on) { S.unlist(st, p.id); toast('已下架，庫存還在'); } else { p.on = true; const m = S.autoPlace(st, p.id); toast(m ? '放回' + S.MODS[m.t].name : '櫃子滿了，請到店面挪位置'); } save(); render(); },
@@ -571,8 +644,8 @@
     notes: notesBox, set: setBox, help: helpBox, gift() { if (st.gift) return; U.gt = 0; giftBox(); snd('door'); }, gtap: giftTap, gdone() { musicStop(); setTimeout(tune, 700); st.gift = 1; st.deco.speaker = 1; save(true); shut(); render(); toast('音響收進倉庫了，可以擺進店裡'); },
     ghide() { name(); st.gift = 0; delete st.deco.speaker; st.mods.forEach((m) => (m.items = m.items.filter((i) => i.id !== 'speaker'))); save(true); shut(); U.scr = 'shop'; render(); toast('禮物重新藏好了'); }, snd() { name(); st.sound = !st.sound; save(); setBox(); }, mus() { name(); st.music = !st.music; save(); tune(); setBox(); }, setok() { name(); save(true); shut(); render(); },
     bcopy() { const c = S.encode(st), t = $('#bk'); t.value = c; t.select(); (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => toast('已複製備份碼'), () => toast('請長按框內文字，全選後複製')); },
-    bload() { const s = S.decode($('#bk').value); if (!s) return toast('備份碼不對，請整段貼上'); U.imp = s; ask(`換成第 ${+s.day || 1} 天的進度？現在的進度會被取代`, '換過去', 'bload2'); }, bload2() { st = U.imp; guests = []; fix(); save(true); A.go('shop'); toast('進度載入完成'); },
-    reset() { ask('重新開始？現在的進度會清掉', '重新開始', 'reset2'); }, reset2() { st = S.newGame(); st.music = true; mv = st.money; guests = []; C = freshCraft(); save(true); A.go('shop'); layer.innerHTML = S.doorHtml(); },
+    bload() { const s = S.decode($('#bk').value); if (!s) return toast('備份碼不對，請整段貼上'); U.imp = s; ask(`換成第 ${+s.day || 1} 天的進度？現在的進度會被取代`, '換過去', 'bload2'); }, bload2() { B = floFresh(); st = U.imp; guests = []; fix(); save(true); A.go('shop'); toast('進度載入完成'); },
+    reset() { ask('重新開始？現在的進度會清掉', '重新開始', 'reset2'); }, reset2() { B = floFresh(); st = S.newGame(); st.music = true; mv = st.money; guests = []; C = freshCraft(); save(true); A.go('shop'); layer.innerHTML = S.doorHtml(); },
   };
   // ── 藏起來的禮物：搖三下打開 ──
   const GT = ['咦，誰把這個放在這裡？', '搖一搖，裡面沉沉的。', '緞帶鬆開了一點點……', '給你的'];
@@ -628,16 +701,17 @@
   document.addEventListener('wheel', (e) => { if (!U.zoom || U.zi < 0 || !e.target.closest('.zoom')) return; e.preventDefault(); const o = S.by(st.mods, U.zoom).items[U.zi]; setSize((o.s || 1) * (e.deltaY < 0 ? 1.06 : 0.94)); save(); }, { passive: false });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   let seen = ''; new ResizeObserver(() => { const k = app.clientWidth + 'x' + app.clientHeight; if (k === seen) return; seen = k; if (st && U.scr === 'shop' && !drag) drawShop(); }).observe(app);
-  function fix() { S.toHall(st); if (st.music == null) st.music = true; mv = st.money; ['deco', 'wear'].forEach((k) => (st[k] = st[k] || {})); ['looks', 'found', 'orders', 'ledger', 'seen'].forEach((k) => (st[k] = st[k] || [])); S.fillPaper(st, rnd); S.regToday(st); if (st.phase === 'closed') S.nextDay(st); if (st.phase === 'open' && !st.today) st.phase = 'prep'; }
+  function fix() { S.toHall(st); U.bloomed = S.toBloom(st); if (st.music == null) st.music = true; mv = st.money; ['deco', 'wear'].forEach((k) => (st[k] = st[k] || {})); ['looks', 'found', 'orders', 'ledger', 'seen'].forEach((k) => (st[k] = st[k] || [])); S.fillPaper(st, rnd); S.regToday(st); if (st.phase === 'closed') S.nextDay(st); if (st.phase === 'open' && !st.today) st.phase = 'prep'; }
+  function bloomBox(aw) { box(`<h2>店裡開花了</h2>${showcase(S.floBig(Object.values(st.flo)[0]))}<p>花店老闆送來花藝角和兩盆花。<br>想自己插，就到「花藝」買花材。</p>${aw > 0 ? `<p>你不在時，店員賺了 ${money(aw)}。</p>` : ''}<div class="foot"><button class="pill" data-a="shut2">先看看店面</button><button class="pill p" data-a="go" data-v="flo">去插花</button></div>`); }
   let begin = () => {};
   const bar = (p) => { const b = $('.boot i'); if (b) b.style.setProperty('--w', Math.round(p * 100) + '%'); };
   Promise.all([S.load(), S.loadArt ? S.loadArt(bar) : 0]).then(([r]) => {
     cloud = r.cloud; failCloud = r.fail; const fresh = !r.st; st = r.st || S.newGame(); fix();
     const aw = !fresh && st.phase === 'prep' ? S.away(st, Date.now() - (st.at || Date.now())) : 0;
-    S.ui = { tick, get st() { return st; }, set st(v) { st = v; }, U, A, render, get C() { return C; }, get guests() { return guests; }, get crew() { return crew; } };
+    S.ui = { tick, get st() { return st; }, set st(v) { st = v; }, U, A, render, get C() { return C; }, get B() { return B; }, get guests() { return guests; }, get crew() { return crew; } };
     save(); render(); requestAnimationFrame(frame); if (S.keepAll) S.keepAll();
     let late = 0; S.onArt = () => { clearTimeout(late); late = setTimeout(() => { if (!drag) render(); }, 400); };
-    begin = () => { if (fresh) layer.innerHTML = S.doorHtml(); else if (aw > 0) box(`<h2>歡迎回來</h2><p>你不在時，店員幫忙顧店，賺了 ${money(aw)}。</p><div class="foot"><button class="pill p" data-a="shut2">謝謝大家</button></div>`); else if (!S.NOSAVE) paperOnce(); };
+    begin = () => { if (fresh) layer.innerHTML = S.doorHtml(); else if (U.bloomed && !S.NOSAVE) bloomBox(aw); else if (aw > 0) box(`<h2>歡迎回來</h2><p>你不在時，店員幫忙顧店，賺了 ${money(aw)}。</p><div class="foot"><button class="pill p" data-a="shut2">謝謝大家</button></div>`); else if (!S.NOSAVE) paperOnce(); };
     if (S.needGuide()) layer.innerHTML = S.entryHtml(); else begin();
   });
 })();

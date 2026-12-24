@@ -9,7 +9,7 @@
 
   S.newGame = function () {
     const it = (k, id, x, sh, o) => Object.assign({ k, id, x, sh, s: 1 }, o);
-    return {
+    const st = {
       v: 1, at: 0, name: 'Rosé 香氛衣舍', day: 1, money: 3000, lv: 1, xp: 0, nid: 20, phase: 'prep', speed: 1, sound: true,
       mods: [
         { id: 1, t: 'shelf', cell: 0, c: 'cream', items: [it('p', 1, 30, 0), it('p', 2, 60, 0), it('d', 'vase', 92, 0), it('p', 1, 40, 1), it('p', 2, 76, 1), it('d', 'gift', 34, 2)] },
@@ -33,6 +33,7 @@
       },
       looks: [], found: [], orders: [], ledger: [], today: null, paper: null, next: null, seen: [], reg: null, total: { sold: 0, orders: 0 },
     };
+    if (S.toBloom) S.toBloom(st); return st;
   };
 
   // 店面改成一整間（12/24）：舊存檔的牆、地板合成一種；櫃子顏色還是最早的預設才換成新配色，自己換過的不動
@@ -136,7 +137,7 @@
   S.itemW = function (st, it, mode) {
     const s = it.s || 1;
     if (it.k === 'doll') return 74 * s;
-    if (it.k === 'd') return 24 * s;
+    if (it.k === 'd') return 24 * s; if (it.k === 'f') return 38 * s;
     const p = S.prod(st, it.id);
     if (!p || p.kind === 'scent') return 18 * s;
     const sl = S.style(p.style).slot, big = ['top', 'bottom', 'dress', 'outer'].includes(sl);
@@ -180,7 +181,7 @@
   };
 
   // ── 開店 ──
-  S.guestCount = (st) => 10 + Math.round(st.lv * 1.3) + Math.min(6, Math.floor(st.mods.reduce((a, m) => a + (m.cell != null ? m.items.filter((i) => i.k === 'd').length : 0), 0) / 4));
+  S.guestCount = (st) => 10 + Math.round(st.lv * 1.3) + Math.min(6, Math.floor(st.mods.reduce((a, m) => a + (m.cell != null ? m.items.reduce((n, i) => n + (i.k === 'd' ? 1 : i.k === 'f' ? 2 : 0), 0) : 0), 0) / 4));
   S.open = function (st) { st.phase = 'open'; st.today = { left: S.guestCount(st), sales: {}, income: 0, cost: 0, buyers: 0, guests: 0 }; };
   S.openAsks = function (st, rnd) { st.today.asks = S.planAsks(st, rnd); };
   S.newGuest = function (rnd) { return { axis: Math.floor(rnd() * 6), tag: Math.floor(rnd() * 4), cloth: rnd() < 0.5, rich: rnd(), bought: 0 }; };
@@ -221,10 +222,10 @@
     return { buy: false, say: S.style(p.style).tag === g.tag ? '再想想' : '想找' + S.TAGS[g.tag] + '風的' };
   };
   S.close = function (st) {
-    const t = st.today, ad = st.adSpent || 0;
+    const t = st.today, ad = (st.adSpent || 0) + (st.flSpent || 0);
     st.prods.forEach((p) => { p.hist.push(p.on || t.sales[p.id] ? t.sales[p.id] || 0 : null); p.hist = p.hist.slice(-7); if (p.ad > 0) p.ad--; });
     st.ledger.push({ day: st.day, income: t.income, cost: t.cost + ad, profit: t.income - t.cost - ad, guests: t.guests, buyers: t.buyers });
-    st.ledger = st.ledger.slice(-30); st.adSpent = 0; st.phase = 'closed'; st.today = null;
+    st.ledger = st.ledger.slice(-30); st.adSpent = 0; st.flSpent = 0; st.phase = 'closed'; st.today = null;
   };
   S.nextDay = function (st) { st.day++; st.phase = 'prep'; };
   S.status = function (st, p) {
@@ -254,6 +255,7 @@
     S.MATS.forEach((x) => x.lv === lv && l.push('材料 ' + x.name)); S.TYPES.forEach((x) => x.lv === lv && l.push(x.name));
     S.STYLES.forEach((x) => x.lv === lv && l.push(x.name)); S.FABRICS.forEach((x) => x.lv === lv && l.push(x.name + '布料'));
     Object.values(S.MODS).forEach((x) => x.lv === lv && l.push(x.name)); S.DECOS.forEach((x) => x.lv === lv && l.push(x.name));
+    (S.FLOWERS || []).forEach((x) => x.lv === lv && l.push('花材 ' + x.name)); (S.VASES || []).forEach((x) => x.lv === lv && l.push('花器 ' + x.name));
     if (lv === 5) l.unshift('賣完時娃娃自動補貨');
     return l;
   };

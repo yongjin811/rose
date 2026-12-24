@@ -100,7 +100,7 @@
   }
   // 單獨一張圖（門、花圈、禮物盒……）
   S.pic = (n, cls) => { const q = plain(n); return `<svg class="${cls || ''}" viewBox="0 0 ${q.w} ${q.h}" aria-hidden="true">${use(q, 0, 0, q.w, q.h)}</svg>`; };
-  S.ph = { hall, hallBig, plain, dyed, dyedHex, use, stand, IMG, made };
+  S.ph = { reg, hall, hallBig, plain, dyed, dyedHex, use, stand, IMG, made };
 
   // ── 娃娃和衣服（200×250 座標）──
   // 衣服是「穿在身上」畫的（v_ 圖），位置在 fits.js。由下到上：娃娃、鞋、裙褲、上衣、洋裝、外套、頸飾、頭再蓋一次、眼鏡、帽子、包包。

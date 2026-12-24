@@ -31,6 +31,7 @@
     sale: (c, b, t) => { [[79, 0], [84, 0.07], [88, 0.14]].forEach(([n, d]) => tone(c, b.sfx, hz(n), t + d, 0.6, 0.055, CEL)); hush(c, b.sfx, b.nb, t, 0.04, 0.03, 6000, 7500, 3); },
     door: (c, b, t) => [[0, 1], [0.13, 0.6], [0.24, 0.35]].forEach(([d, a]) => tone(c, b.sfx, 1480 * (1 + d * 0.06), t + d, 0.85, 0.036 * a, BELL, 0.002)),
     up: (c, b, t) => [60, 64, 67, 71, 74, 79, 83].forEach((n, i) => tone(c, b.sfx, hz(n), t + i * 0.065, 1.3, 0.05, CEL)),
+    leaf: (c, b, t) => { hush(c, b.sfx, b.nb, t, 0.13, 0.11, 3200, 1700, 0.8); tone(c, b.sfx, hz([76, 79, 81, 84][Math.floor(rnd() * 4)]), t + 0.03, 0.5, 0.032, CEL); },
     soft: (c, b, t) => [[67, 0], [64, 0.13]].forEach(([n, d]) => tone(c, b.sfx, hz(n), t + d, 0.6, 0.06, KEY)),
     glitter: (c, b, t) => [84, 91, 88, 96].forEach((n, i) => tone(c, b.sfx, hz(n), t + i * 0.05, 0.5, 0.022, CEL)),
     tick: (c, b, t) => tone(c, b.sfx, 1250, t, 0.025, 0.05, undefined, 0.002),

@@ -253,6 +253,7 @@
     let g = '';
     if (it.k === 'doll') g = G('scale(.372) translate(-100 -248)', S.doll(S.DOLLS[it.id].sp, st.wear[it.id], { mood: it.id === 'mian' && m.id % 2 ? 'sleep' : 0 }));
     else if (it.k === 'd') g = S.deco(it.id);
+    else if (it.k === 'f') { const a = (st.flo || {})[it.id]; if (!a) return ''; g = S.floFlat(a); }
     else {
       const p = S.prod(st, it.id); if (!p) return '';
       if (p.kind === 'scent') g = S.scent(p);
@@ -266,7 +267,7 @@
       }
       if (p.stock <= 0) g = `<g opacity=".32">${g}</g>` + `<g transform="translate(0 ${mode === 'hang' ? 24 : -11})${it.flip ? ' scale(-1 1)' : ''}">${R(-10, -4.4, 20, 8.8, 4.4, '#fff', '#b9697a', 0.8)}<text y="2.6" font-family="Noto Serif TC,Songti TC,serif" font-size="7" text-anchor="middle" fill="#8f4458">售完</text></g>`;
     }
-    return `<g class="it" data-i="${i}" transform="translate(${it.x} ${y + (it.dy || 0)}) scale(${it.flip ? -s : s} ${s})">${g}${sel ? selRing(it.k === 'doll' ? [0, -48, 52] : [0, mode === 'hang' ? 24 : mode === 'stand' && it.k === 'p' ? -34 : -13, mode === 'hang' ? 30 : mode === 'stand' && it.k === 'p' ? 40 : 21], s) : ''}</g>`;
+    return `<g class="it" data-i="${i}" transform="translate(${it.x} ${y + (it.dy || 0)}) scale(${it.flip ? -s : s} ${s})">${g}${sel ? selRing(it.k === 'doll' ? [0, -48, 52] : it.k === 'f' ? [0, -26, 32] : [0, mode === 'hang' ? 24 : mode === 'stand' && it.k === 'p' ? -34 : -13, mode === 'hang' ? 30 : mode === 'stand' && it.k === 'p' ? 40 : 21], s) : ''}</g>`;
   }
   // 櫃子本體：[左, 上, 寬, 高]
   S.MODFIT = { shelf: [8, 2, 106, 136], rack: [6, 2, 110, 137], table: [1, 62, 244, 76], counter: [1, 25, 120, 113], dolls: [0, 18, 246, 121], taster: [9, 2, 104, 136], acc: [9, 2, 104, 136], window: [0, 3, 246, 135], sofa: [1, 27, 120, 111], flower: [9, 2, 104, 136] };
@@ -275,7 +276,7 @@
       // 站在地板上：影子往右前方落；層架用銅柱撐著，不再懸空
       const sh = `<ellipse cx="${f[0] + f[2] / 2 + 5}" cy="138.5" rx="${f[2] * 0.56}" ry="8" fill="url(#shd)"/><ellipse cx="${f[0] + f[2] / 2}" cy="137.5" rx="${f[2] * 0.52}" ry="4" fill="url(#shd)"/>`;
       if (t === 'taster') return sh + `<svg x="0" y="58" width="122" height="84" viewBox="0 58 122 84">${S.ph.use(q, ...f)}</svg>`; // 只留桌子，不要懸空的吊牌
-      return sh + (t === 'counter' ? rod(17, 28, 76) + rod(105, 28, 76) : t === 'sofa' ? rod(24, 30, 90) + rod(98, 30, 90) : '') + S.ph.use(q, ...f); }
+      return sh + (t === 'counter' ? rod(17, 28, 76) + rod(105, 28, 76) : t === 'sofa' ? rod(24, 30, 90) + rod(98, 30, 90) : '') + S.ph.use(q, ...f) + (t === 'dolls' && S.bloomDolls ? S.bloomDolls() : ''); }
     const c = S.color(col).hex; return MA[t](c, dk(c, 0.36), lt(c, 0.62));
   };
   S.modSvg = function (st, m, sel) {
@@ -296,7 +297,7 @@
     if (extra > 40) for (let i = 0; i < 9; i++) o += i === 4 ? '' : flower(22 + i * 43, yb + 20 + (i % 3) * 12, 8, ['#d9a0a8', '#fff', '#c0acc6'][i % 3]);
     }
     // 樓層
-    if (real) o += `<rect x="-4" y="${yb - 8}" width="398" height="22" fill="url(#topsh)"/>` + S.ph.use(S.ph.hall(st.wall[0], st.floor[0]), 0, y0, 390, yb + 3 - y0) + R(-2, yb + 2, 394, 6, 0, '#f3e8dc', '#cdb594', 0.8) + (ph('rug') ? S.ph.use(S.ph.plain('rug'), 30, y0 + 246, 330, 118) : '') + `<rect x="0" y="${yb + 8}" width="390" height="9" fill="url(#topsh)"/><rect x="0" y="${y0}" width="390" height="16" fill="url(#topsh)"/>`;
+    if (real) o += `<rect x="-4" y="${yb - 8}" width="398" height="22" fill="url(#topsh)"/>` + S.ph.use(S.ph.hall(st.wall[0], st.floor[0]), 0, y0, 390, yb + 3 - y0) + R(-2, yb + 2, 394, 6, 0, '#f3e8dc', '#cdb594', 0.8) + S.bloomWall(y0) + (ph('rug') ? S.ph.use(S.ph.plain('rug'), 30, y0 + 246, 330, 118) : '') + `<rect x="0" y="${yb + 8}" width="390" height="9" fill="url(#topsh)"/><rect x="0" y="${y0}" width="390" height="16" fill="url(#topsh)"/>`;
     else for (let r = 0; r < 3; r++) {
       const y = y0 + r * S.RH, w = S.WALLS[st.wall[r]], fl = S.FLOORS[st.floor[r]].c;
       o += R(4, y, 382, S.RH, 0, S.fab(w.f, w.c)) + R(4, y, 382, S.RH, 0, '#fffaf588') + R(4, y + 84, 382, 34, 0, '#fffaf5aa') + P(`M4 ${y + 84}H386`, 0, '#fff', 3) + [0, 1, 2, 3, 4, 5].map((i) => R(12 + i * 62, y + 90, 54, 22, 2, 'none', '#ffffff', 1.6)).join('') + R(4, y + 118, 382, 25, 0, fl) + P(`M4 ${y + 118}H386`, 0, dk(fl, 0.2), 1.6) + P(`M4 ${y + 142}H386`, 0, '#fff', 4) + P(`M60 ${y + 119}L46 ${y + 140}M130 ${y + 119}L124 ${y + 140}M195 ${y + 119}V${y + 140}M260 ${y + 119}L266 ${y + 140}M330 ${y + 119}L344 ${y + 140}`, 0, dk(fl, 0.16), 0.8);
@@ -314,7 +315,8 @@
     }
     if (edit) for (let c = 0; c < 9; c++) { const [x, y] = S.cellXY(c, y0); o += `<rect class="cell" data-c="${c}" x="${x}" y="${y}" width="122" height="139" rx="8"/>`; }
     // 由裡到外一排一排畫，每排後面留一層給走動的人（ag），才會有前後
-    for (let r = 0; r < 3; r++) o += st.mods.filter((m) => m.cell != null && Math.floor(m.cell / 3) === r).map((m) => { const [x, y] = S.cellXY(m.cell, y0); return `<g class="mod" data-m="${m.id}" role="button" tabindex="0" aria-label="${S.MODS[m.t].name}" transform="translate(${x} ${y})"><rect width="${S.MODS[m.t].w === 2 ? 246 : 122}" height="140" fill="transparent"/>${S.modSvg(st, m)}</g>`; }).join('') + `<g class="ag" data-r="${r}"></g>`;
+    for (let r = 0; r < 3; r++) o += (real && !edit ? [0, 1, 2].map((c) => (S.at(st, r * 3 + c) ? '' : S.bloomCell(r * 3 + c, ...S.cellXY(r * 3 + c, y0)))).join('') : '') + st.mods.filter((m) => m.cell != null && Math.floor(m.cell / 3) === r).map((m) => { const [x, y] = S.cellXY(m.cell, y0); return `<g class="mod" data-m="${m.id}" role="button" tabindex="0" aria-label="${S.MODS[m.t].name}" transform="translate(${x} ${y})"><rect width="${S.MODS[m.t].w === 2 ? 246 : 122}" height="140" fill="transparent"/>${S.modSvg(st, m)}</g>`; }).join('') + `<g class="ag" data-r="${r}"></g>`;
+    if (real) o += S.bloomFront(yb, H);
     // 藏在右邊門框後面的小禮物：露出一半，偶爾晃一下
     if (!edit && !st.gift && st.phase !== 'open') { const x = 371, y = y0 + 3 * S.RH - 2; o += `<g data-a="gift" role="button" aria-label="奇怪的小盒子" style="cursor:pointer"><g transform="translate(${x} ${y}) scale(.3)"><g class="peek">${S.giftBox()}</g></g><rect x="${x - 30}" y="${y - 40}" width="50" height="46" fill="transparent"/></g>` ; }
     return { svg: o, y0 };

@@ -99,7 +99,7 @@
     cat: { fur: '#fff', k: '#cbb3bd', in: '#ffc9d4', paw: '#fff' }, bear: { fur: '#d8ab84', k: '#96684a', in: '#f6d9bd', paw: '#d8ab84' }, bunny: { fur: '#f7eee9', k: '#c9aaa4', in: '#ffc9d4', paw: '#f7eee9' }, pup: { fur: '#e9d3bd', k: '#a67f63', in: '#b88a6a', paw: '#e9d3bd' }, mouse: { fur: '#d7d0dc', k: '#94879f', in: '#ffc9d4', paw: '#d7d0dc' },
     an: { fur: '#c3c4cd', k: '#7d7f8d', in: '#f0cdd2', paw: '#f3eee9', as: 'cat' }, man: { fur: '#f6efe6', k: '#b8a493', in: '#eec9c8', paw: '#f6efe6', as: 'bunny' },
   };
-  S.SPECIES = ['cat', 'bear', 'bunny', 'pup', 'mouse'];
+  S.SPECIES = ['cat', 'bear', 'bunny', 'pup'];
   function earsBack(sp, c) {
     if (sp === 'lamb') return mir(P('M50 84Q20 76 14 96Q22 116 50 106Z', c.fur, c.k, 2.4) + P('M44 90Q26 86 22 96Q28 106 44 101Z', c.in));
     if (sp === 'squirrel') return P('M132 214Q180 224 188 176Q193 146 178 122Q198 112 196 78Q190 40 160 48Q142 56 150 76Q166 74 166 90Q164 104 156 120Q150 160 130 194Z', '#e8965f', c.k, 2.4) + P('M150 206Q176 198 174 166Q172 142 164 126Q184 108 182 82Q178 62 162 62', 0, '#ffdcc4', 8) + mir(P('M50 62Q42 30 58 26Q80 30 86 48Z', c.fur, c.k, 2.4) + P('M58 54Q54 38 62 36Q72 40 76 48Z', c.in) + P('M53 28L46 17M57 26L56 12M61 27L65 16', 0, c.k, 2.6));
@@ -203,7 +203,7 @@
     const cap = [() => E(0, -21.6, 4.2, 4.2, lt(rb, 0.4), dk(rb), 0.9), () => R(-3.6, -24.4, 7.2, 6.4, 1.6, '#f6d98b', '#c99c4a', 0.9), () => R(-2.8, -21.4, 5.6, 3.6, 1, '#fff6ee', '#d9b8b8', 0.8) + bow(0, -23.4, 3.6, rb, dk(rb)), () => R(-2.8, -21.4, 5.6, 3.6, 1, '#f6d98b', '#c99c4a', 0.8) + flower(0, -24.4, 5, rb), () => P('M-4 -18L-5 -25L-2 -22L0 -26L2 -22L5 -25L4 -18Z', '#f6d98b', '#c99c4a', 0.9), () => P('M-3 -18L-3.6 -23H3.6L3 -18Z', '#d9ae7d', '#a87b4e', 0.9)][p.cap]();
     return `<clipPath id="${id}"><path d="${B}"/></clipPath>` + P(B, g, k, 1) + `<g clip-path="url(#${id})">${R(-12, -12.5, 24, 14, 0, c)}${E(0, -12.5, 9, 1.3, lt(c, 0.35))}</g>` + P(B, 0, k, 1) + sh + P('M-3.4 -16.6H3.4', 0, rb, 1.8) + cap + label(p.label, k, -6.4);
   };
-  S.prodSvg = (p, cls = '') => (p.kind === 'scent' ? `<svg class="${cls}" viewBox="-15 -34 30 36" aria-hidden="true">${S.scent(p)}</svg>` : S.clothSvg([p.style, p.fabric, p.color], cls));
+  S.prodSvg = (p, cls = '') => (p.kind === 'scent' ? `<svg class="${cls}" viewBox="${S.has && S.has('b0') ? '-12 -31.5 24 33' : '-15 -34 30 36'}" aria-hidden="true">${S.scent(p)}</svg>` : S.clothSvg([p.style, p.fabric, p.color], cls));
 
   // ── 擺飾：原點＝底部中心，約 24×30 ──
   const D = {
@@ -251,7 +251,7 @@
   function itemSvg(st, m, it, i, sel) {
     const [y, , , mode] = S.MODS[m.t].sh[it.sh], s = it.s || 1;
     let g = '';
-    if (it.k === 'doll') g = G('scale(.385) translate(-100 -248)', S.doll(S.DOLLS[it.id].sp, st.wear[it.id], { mood: it.id === 'mian' && m.id % 2 ? 'sleep' : 0 }));
+    if (it.k === 'doll') g = G('scale(.372) translate(-100 -248)', S.doll(S.DOLLS[it.id].sp, st.wear[it.id], { mood: it.id === 'mian' && m.id % 2 ? 'sleep' : 0 }));
     else if (it.k === 'd') g = S.deco(it.id);
     else {
       const p = S.prod(st, it.id); if (!p) return '';
@@ -269,7 +269,7 @@
     return `<g class="it" data-i="${i}" transform="translate(${it.x} ${y + (it.dy || 0)}) scale(${it.flip ? -s : s} ${s})">${g}${sel ? selRing(it.k === 'doll' ? [0, -48, 52] : [0, mode === 'hang' ? 24 : mode === 'stand' && it.k === 'p' ? -34 : -13, mode === 'hang' ? 30 : mode === 'stand' && it.k === 'p' ? 40 : 21], s) : ''}</g>`;
   }
   // 櫃子本體：[左, 上, 寬, 高]
-  S.MODFIT = {};
+  S.MODFIT = { shelf: [8, 2, 106, 136], rack: [6, 2, 110, 137], table: [1, 62, 244, 76], counter: [1, 25, 120, 113], dolls: [0, 18, 246, 121], taster: [9, 2, 104, 136], acc: [9, 2, 104, 136], window: [0, 3, 246, 135], sofa: [1, 27, 120, 111], flower: [9, 2, 104, 136] };
   S.modBase = function (t, col) {
     if (ph('m_' + t)) { const f = S.MODFIT[t] || (S.MODS[t].w === 2 ? [0, 2, 246, 138] : [2, 2, 118, 138]); return `<ellipse cx="${f[0] + f[2] / 2}" cy="138" rx="${f[2] * 0.52}" ry="4" fill="url(#shd)"/>` + S.ph.use(S.ph.dyed('m_' + t, col), ...f); }
     const c = S.color(col).hex; return MA[t](c, dk(c, 0.36), lt(c, 0.62));
@@ -299,7 +299,9 @@
     }
     o += P(`M4 ${y0}V${yb}M386 ${y0}V${yb}`, 0, '#fff', 7) + P(`M1 ${y0}V${yb}M389 ${y0}V${yb}`, 0, '#c9a0a5', 1.6);
     if (ph('awning')) {
-      const q = S.ph.dyed('awning', 'rose'), h = (q.h / q.w) * 402; o += S.ph.use(q, -6, y0 + 9 - h, 402, h) + `<text x="195" y="${(y0 + 9 - h * (S.SIGNY || 0.62)).toFixed(1)}" font-family="Noto Serif TC,Songti TC,serif" font-size="15" text-anchor="middle" fill="#7f3f50" letter-spacing="1">${S.esc(st.name)}</text>`;
+// 招牌維持原比例，布棚看上方剩多少空間伸縮，矮螢幕也看得到完整招牌
+      const q = S.ph.dyed('awning', 'rose'), k = 402 / q.w, cut = Math.round(q.h * 0.46), up = cut * k, room = y0 + 9 - 3, sg = Math.min(1, room / (up + 22)), hu = up * sg, hd = Math.min((q.h - cut) * k, room - hu), yt = y0 + 9 - hd - hu, part = (y, h, t, n) => `<svg x="-6" y="${y.toFixed(1)}" width="402" height="${h.toFixed(1)}" viewBox="0 ${t} ${q.w} ${n}" preserveAspectRatio="none">${S.ph.use(q, 0, 0, q.w, q.h)}</svg>`;
+      o += part(yt + hu, hd, cut, q.h - cut) + part(yt, hu + 0.4, 0, cut) + `<text x="195" y="${(yt + hu * 0.5 + 5).toFixed(1)}" font-family="Noto Serif TC,Songti TC,serif" font-size="14.5" text-anchor="middle" fill="#7f3f50" letter-spacing="1">${S.esc(st.name)}</text>`;
     } else {
     // 屋簷和招牌
     let a = ''; for (let i = 0; i < 13; i++) a += P(`M${i * 30} ${y0 - 24}H${i * 30 + 30}V${y0 - 6}Q${i * 30 + 15} ${y0 + 10} ${i * 30} ${y0 - 6}Z`, i % 2 ? '#fbf6f0' : '#c98a95', '#a96a76', 1);
@@ -327,6 +329,10 @@
   };
   // 驚喜禮物盒：原點＝底部中心，寬 100。lid 蓋子、body 盒身分開畫，才能打開
   S.giftBox = function (part) {
+    if (S.has && S.has('gbody')) {
+      const b = S.ph.use(S.ph.plain('gbody'), -45, -78, 90, 78), l = S.ph.use(S.ph.plain('glid'), -49.5, -108, 99, 55);
+      return part === 'body' ? b : part === 'lid' ? l : b + l;
+    }
     const g = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
     const df = `<defs>${g('gb1', '#f1cfcd', '#cf949b')}${g('gb2', '#f8e0dc', '#dba5aa')}${g('gb3', '#fffaf0', '#dcc194')}</defs>`;
     const body = R(-44, -66, 88, 66, 5, 'url(#gb1)', '#a96a76', 1.4) + R(-44, -66, 88, 9, 0, '#7f3f5033') + R(-9, -66, 18, 66, 0, 'url(#gb3)', '#c9a15f', 0.8) + [[-30, -42], [-22, -18], [28, -40], [22, -14], [-34, -10], [34, -22]].map((p) => star(p[0], p[1], 3, '#fff6ea')).join('');

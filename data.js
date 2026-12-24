@@ -69,28 +69,28 @@
   const g = (id, name, slot, lv, cost, tag) => ({ id, name, slot, lv, cost, tag });
   S.TAGS = ['甜美', '優雅', '休閒', '浪漫'];
   S.STYLES = [
-    g('beret', '貝雷帽', 'hat', 1, 45, 1), g('bowband', '緞帶髮箍', 'hat', 1, 35, 0), g('straw', '草帽', 'hat', 2, 50, 2), g('wreath', '花冠', 'hat', 3, 55, 3), g('beanie', '毛線帽', 'hat', 4, 50, 2), g('crown', '珍珠髮冠', 'hat', 7, 80, 1),
+    g('beret', '貝雷帽', 'hat', 1, 45, 1), g('bowband', '緞帶髮箍', 'hat', 1, 35, 0), g('straw', '草帽', 'hat', 2, 50, 2), g('wreath', '花冠', 'hat', 3, 55, 3), g('beanie', '毛線帽', 'hat', 4, 50, 2), g('minihat', '羽毛小禮帽', 'hat', 5, 65, 1), g('crown', '珍珠髮冠', 'hat', 7, 80, 1), g('veil', '花飾頭紗', 'hat', 8, 110, 3),
     g('round', '圓框眼鏡', 'face', 1, 30, 1), g('heartg', '心形墨鏡', 'face', 4, 40, 0),
-    g('scarf', '圍巾', 'neck', 1, 40, 2), g('pearl', '珍珠項鍊', 'neck', 3, 70, 1), g('tie', '蝴蝶領結', 'neck', 2, 30, 0),
+    g('scarf', '圍巾', 'neck', 1, 40, 2), g('pearl', '珍珠項鍊', 'neck', 3, 70, 1), g('tie', '蝴蝶領結', 'neck', 2, 30, 0), g('choker', '玫瑰頸鍊', 'neck', 5, 45, 3),
     g('tee', '短袖上衣', 'top', 1, 60, 2), g('blouse', '泡泡袖上衣', 'top', 1, 80, 3), g('knit', '毛衣', 'top', 1, 85, 2), g('hoodie', '連帽衣', 'top', 3, 90, 2), g('vest', '背心', 'top', 4, 60, 1), g('frill', '荷葉上衣', 'top', 6, 95, 1),
     g('pleat', '百褶裙', 'bottom', 1, 75, 0), g('tutu', '薄紗裙', 'bottom', 2, 90, 3), g('shorts', '短褲', 'bottom', 1, 60, 2), g('pants', '長褲', 'bottom', 3, 75, 2), g('cake', '蛋糕裙', 'bottom', 5, 95, 0),
-    g('aline', 'A 字洋裝', 'dress', 1, 110, 1), g('pinafore', '吊帶裙', 'dress', 2, 105, 0), g('princess', '宮廷洋裝', 'dress', 5, 160, 3), g('apron', '圍裙洋裝', 'dress', 3, 120, 0), g('romper', '連身褲', 'dress', 6, 110, 2),
+    g('aline', 'A 字洋裝', 'dress', 1, 110, 1), g('pinafore', '吊帶裙', 'dress', 2, 105, 0), g('princess', '宮廷洋裝', 'dress', 5, 160, 3), g('apron', '圍裙洋裝', 'dress', 3, 120, 0), g('romper', '連身褲', 'dress', 6, 110, 2), g('slip', '緞面禮服', 'dress', 7, 190, 1),
     g('cardigan', '針織外套', 'outer', 2, 100, 1), g('cape', '小斗篷', 'outer', 4, 115, 3), g('coat', '牛角外套', 'outer', 6, 140, 2),
-    g('mary', '瑪莉珍鞋', 'shoe', 1, 60, 1), g('boots', '短靴', 'shoe', 3, 75, 2), g('socks', '蕾絲襪', 'shoe', 1, 30, 0),
-    g('tote', '手提包', 'bag', 1, 65, 1), g('basket', '小提籃', 'bag', 3, 70, 3), g('hbag', '心形手袋', 'bag', 5, 80, 0),
+    g('mary', '瑪莉珍鞋', 'shoe', 1, 60, 1), g('boots', '短靴', 'shoe', 3, 75, 2), g('socks', '蕾絲襪', 'shoe', 1, 30, 0), g('ballet', '緞帶芭蕾鞋', 'shoe', 4, 70, 3),
+    g('tote', '手提包', 'bag', 1, 65, 1), g('basket', '小提籃', 'bag', 3, 70, 3), g('hbag', '心形手袋', 'bag', 5, 80, 0), g('bouquet', '玫瑰捧花', 'bag', 6, 75, 3),
   ];
   // 櫃子：w 佔幾格；sh 層板 [y, x0, x1, 擺法]。單位是 122×140 的小格
   S.MODS = {
-    shelf: { name: '香氛櫃', w: 1, lv: 1, price: 600, sh: [[48, 16, 106, 'fold'], [88, 16, 106, 'fold'], [127, 16, 106, 'fold']], bonus: 0.03 },
-    rack: { name: '衣架', w: 1, lv: 1, price: 700, sh: [[30, 18, 104, 'hang'], [129, 18, 104, 'fold']], bonus: 0.03 },
-    table: { name: '展示桌', w: 2, lv: 1, price: 1200, sh: [[84, 18, 230, 'fold'], [126, 24, 224, 'fold']], bonus: 0.08 },
-    counter: { name: '收銀台', w: 1, lv: 1, price: 800, sh: [[78, 16, 60, 'fold'], [26, 14, 108, 'fold']], bonus: 0.05, only: 1 },
-    dolls: { name: '娃娃角', w: 2, lv: 1, price: 1500, sh: [[132, 40, 208, 'stand'], [28, 16, 232, 'fold']], bonus: 0.05, doll: 1 },
-    taster: { name: '試香台', w: 1, lv: 1, price: 900, sh: [[74, 22, 100, 'fold'], [122, 26, 96, 'fold']], bonus: 0.12 },
-    acc: { name: '飾品櫃', w: 1, lv: 2, price: 900, sh: [[42, 16, 106, 'fold'], [80, 16, 106, 'fold'], [122, 16, 106, 'fold']], bonus: 0.05 },
-    window: { name: '大櫥窗', w: 2, lv: 3, price: 2200, sh: [[126, 34, 214, 'stand']], bonus: 0.15, doll: 1 },
-    sofa: { name: '休息沙發', w: 1, lv: 2, price: 1000, sh: [[104, 26, 96, 'fold'], [34, 18, 104, 'fold']], bonus: 0.02, doll: 1 },
-    flower: { name: '花藝角', w: 1, lv: 1, price: 500, sh: [[62, 16, 106, 'fold'], [129, 16, 106, 'fold']], bonus: 0.02 },
+    shelf: { name: '香氛櫃', w: 1, lv: 1, price: 600, sh: [[49, 20, 102, 'fold'], [85, 20, 102, 'fold'], [120, 20, 102, 'fold']], bonus: 0.03 },
+    rack: { name: '衣架', w: 1, lv: 1, price: 700, sh: [[25, 18, 104, 'hang'], [120, 18, 104, 'fold']], bonus: 0.03 },
+    table: { name: '展示桌', w: 2, lv: 1, price: 1200, sh: [[68, 14, 234, 'fold'], [117, 28, 220, 'fold']], bonus: 0.08 },
+    counter: { name: '收銀台', w: 1, lv: 1, price: 800, sh: [[74, 14, 74, 'fold'], [26, 16, 106, 'fold']], bonus: 0.05, only: 1 },
+    dolls: { name: '娃娃角', w: 2, lv: 1, price: 1500, sh: [[118, 36, 210, 'stand'], [20, 14, 232, 'fold']], bonus: 0.05, doll: 1 },
+    taster: { name: '試香台', w: 1, lv: 1, price: 900, sh: [[73, 18, 104, 'fold'], [127, 34, 88, 'fold']], bonus: 0.12 },
+    acc: { name: '飾品櫃', w: 1, lv: 2, price: 900, sh: [[41, 22, 100, 'fold'], [68, 22, 100, 'fold'], [97, 22, 100, 'fold'], [120, 22, 100, 'fold']], bonus: 0.05 },
+    window: { name: '大櫥窗', w: 2, lv: 3, price: 2200, sh: [[108, 34, 214, 'stand']], bonus: 0.15, doll: 1 },
+    sofa: { name: '休息沙發', w: 1, lv: 2, price: 1000, sh: [[106, 28, 94, 'fold'], [28, 20, 102, 'fold']], bonus: 0.02, doll: 1 },
+    flower: { name: '花藝角', w: 1, lv: 1, price: 500, sh: [[63, 20, 102, 'fold'], [118, 20, 102, 'fold']], bonus: 0.02 },
   };
   S.DECOS = [['vase', '花瓶', 1, 60], ['gift', '禮物盒', 1, 50], ['books', '精裝書', 1, 40], ['frame', '相框', 1, 60], ['plant', '小盆栽', 1, 60], ['lamp', '桌燈', 2, 120],
     ['bunny', '絨毛兔', 2, 150], ['macaron', '馬卡龍塔', 3, 140], ['mirror', '圓鏡', 3, 160], ['music', '音樂盒', 4, 220], ['cakeb', '小蛋糕', 4, 120], ['shell', '貝殼', 5, 90], ['moon', '月亮燈', 6, 260], ['birdcage', '花鳥籠', 7, 300],
@@ -104,5 +104,21 @@
     pao: { name: '泡芙', sp: 'panda', job: '調香', say: ['前調是初見，後調才是留下來的人。', '再放一會兒，香味會更圓。', '今天濕度高，花香特別明顯。', '廣藿香一滴就夠了，相信我。'], pat: ['……再多一下也沒關係。', '你手上有玫瑰的味道。', '我沒有臉紅，是毛色。', '今天的你，像剛開的前調。'] },
   };
   S.GUESTS = ['林小姐', '花店老闆', '以晴', '書店店長', '方太太', '若彤', '攝影師', '琴老師', '安娜', '咖啡師', '子芸', '設計師'];
+  // 每位街坊固定的樣子和穿搭（跟 S.GUESTS 同順序）：認得出她，才像真的常客
+  S.LOOKS = [
+    ['bear', 'hat:beret:plain:choco top:blouse:plain:cream bottom:pleat:gingham:choco shoe:mary:plain:choco'],
+    ['bunny', 'hat:wreath:plain:pink dress:apron:flower:mint shoe:boots:plain:choco bag:basket:plain:mint'],
+    ['cat', 'top:frill:plain:white bottom:cake:plain:sky shoe:ballet:plain:sky neck:pearl:plain:cream'],
+    ['pup', 'face:round:plain:choco top:vest:plain:choco bottom:pants:plain:cream shoe:mary:plain:choco neck:tie:plain:berry'],
+    ['cat', 'hat:minihat:plain:berry dress:aline:plain:berry neck:pearl:plain:cream shoe:mary:plain:berry bag:tote:plain:choco'],
+    ['bunny', 'hat:bowband:plain:rose top:knit:plain:pink bottom:tutu:plain:rose shoe:ballet:plain:rose'],
+    ['pup', 'hat:beanie:plain:blue top:hoodie:plain:sky bottom:shorts:plain:blue shoe:boots:plain:choco'],
+    ['bear', 'dress:pinafore:plain:blue neck:choker:plain:blue shoe:mary:plain:blue hat:beret:plain:blue'],
+    ['cat', 'hat:straw:plain:lemon dress:princess:flower:lemon shoe:ballet:plain:cream bag:hbag:plain:peach'],
+    ['bear', 'top:tee:stripe:cream bottom:pants:plain:choco outer:cardigan:plain:choco shoe:boots:plain:choco'],
+    ['bunny', 'hat:beret:plain:lav top:blouse:plain:white bottom:pleat:gingham:lav shoe:socks:plain:white bag:tote:plain:lav'],
+    ['pup', 'face:round:plain:berry dress:romper:plain:mint outer:cape:plain:cream shoe:ballet:plain:mint'],
+  ].map(([sp, w]) => ({ sp, wear: Object.fromEntries(w.split(' ').map((q) => { const [k, ...v] = q.split(':'); return [k, v]; })) }));
+  S.lookOf = (who) => S.LOOKS[S.GUESTS.indexOf(who)] || S.LOOKS[0];
   
 })();

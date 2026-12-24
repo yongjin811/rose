@@ -251,7 +251,7 @@
     return l;
   };
   S.newOrder = function (st, rnd) {
-    const pick = (a) => a[Math.floor(rnd() * a.length)], who = pick(S.GUESTS);
+    const pick = (a) => a[Math.floor(rnd() * a.length)], who = pick(S.GUESTS.filter((n) => !(st.orders || []).some((o) => o && o.who === n)));
     if (rnd() < 0.55) {
       const mats = S.MATS.filter((x) => x.lv <= st.lv), a = pick(mats), axis = a.v.indexOf(Math.max(...a.v));
       return rnd() < 0.5 ? { who, kind: 'scent', axis, text: `想要一款聞起來很「${S.AXES[axis]}」的香氛。` } : { who, kind: 'scent', mat: a.id, text: `想要有「${a.name}」香味的香氛。` };

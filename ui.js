@@ -179,7 +179,7 @@
     if (U.ztab === 'p') row = st.prods.map((p) => chip('zadd', 'p:' + p.id, S.prodSvg(p), esc(p.name.slice(0, 6)), { n: p.stock })).join('') || '<p style="margin:auto">還沒有商品，先去調香或裁縫</p>';
     else if (U.ztab === 'd') row = S.DECOS.filter((x) => !x.gift || S.decoLeft(st, x.id)).sort((a, b) => !!b.gift - !!a.gift).map((x) => { const n = S.decoLeft(st, x.id); return chip('zadd', 'd:' + x.id, S.decoSvg(x.id), x.name, { sub: st.lv < x.lv ? 'Lv ' + x.lv : n ? '有 ' + n + ' 個' : money(x.price), off: st.lv < x.lv || (!n && st.money < x.price) }); }).join('');
     else row = Object.keys(S.DOLLS).map((k) => chip('zadd', 'doll:' + k, S.dollSvg(S.DOLLS[k].sp, st.wear[k], { only: 1 }), S.DOLLS[k].name)).join('');
-    return `<section class="full"><div class="head"><button class="arr" data-a="znext" data-v="-1" aria-label="上一個櫃子">‹</button><b>${d.name}</b><button class="arr" data-a="znext" data-v="1" aria-label="下一個櫃子">›</button><span style="flex:1"></span><button class="pill" data-a="zundo" ${U.zu.length ? '' : 'disabled'}>復原</button><button class="pill p" data-a="zdone">完成</button></div><div class="zoom"><svg viewBox="-2 -4 ${(d.w === 2 ? 246 : 122) + 4} 146"></svg></div>
+    return `<section class="full"><div class="head"><button class="arr" data-a="znext" data-v="-1" aria-label="上一個櫃子">‹</button><b>${d.name}</b><button class="arr" data-a="znext" data-v="1" aria-label="下一個櫃子">›</button><span style="flex:1"></span><button class="pill" data-a="zundo" ${U.zu.length ? '' : 'disabled'}>復原</button><button class="pill p" data-a="zdone">完成</button></div><div class="zoom"${S.has && S.has('salon') ? ` style="background:linear-gradient(#fff8f2b8,#fbeee9c4),url(${S.src('salon')}) 50% 70%/cover"` : ''}><svg viewBox="-2 -4 ${(d.w === 2 ? 246 : 122) + 4} 146"></svg></div>
       <div class="hint">拖曳移動　雙指或拉圓點縮放　點兩下翻轉　往下拖收回</div>
       <div class="tabs">${tabs.map((x) => `<button data-a="ztab" data-v="${x[0]}" class="${U.ztab === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div><div class="row" style="flex:0 0 82px" data-k="z${U.ztab}">${row}</div></section>`;
   }
@@ -234,6 +234,12 @@
   function flask() {
     const c = C, total = c.r.reduce((a, b) => a + b, 0), col = S.scentColor(c.mats, c.r), h = total * 8.6, y = 122 - h, a = c.ang, done = c.stir / 100;
     let sw = ''; for (let i = 0; i < 5; i++) { const q = a + i * 1.26; sw += `<ellipse cx="${100 + Math.cos(q) * 26}" cy="${122 - h / 2 + Math.sin(q) * h * 0.24}" rx="${10 - done * 6}" ry="${4 - done * 2}" fill="${i % 2 ? '#fff' : S.dk(col, 0.2)}" opacity="${0.55 * (1 - done) + 0.1}"/>`; }
+    if (S.has && S.has('beaker')) { // 霧玻璃量杯：液體用「相乘」疊上去，看起來在杯子裡
+      const l = 68.4, r = 137.4, m = (l + r) / 2, R = (r - l) / 2, ty = 121 - total * 9.2;
+      let s2 = ''; for (let i = 0; i < 4; i++) { const q = a + i * 1.57; s2 += `<path d="M${m + Math.cos(q) * 27} ${ty + Math.sin(q) * 3.4}Q${m + Math.cos(q + 0.7) * 24} ${ty + Math.sin(q + 0.7) * 5} ${m + Math.cos(q + 1.2) * 12} ${ty + Math.sin(q + 1.2) * 2.2}" fill="none" stroke="${i % 2 ? '#fff' : S.dk(col, 0.22)}" stroke-width="${2.6 - done * 1.6}" stroke-linecap="round" opacity="${0.7 * (1 - done) + 0.12}"/>`; }
+      const rod = `<path d="M${m + Math.cos(a) * 16} ${total ? ty + 4 : 110}L${128 + Math.cos(a) * 5} -2" stroke="#fdf8ee" stroke-width="4.4" stroke-linecap="round"/><path d="M${m + Math.cos(a) * 16 + 1.2} ${total ? ty + 4 : 110}L${129.2 + Math.cos(a) * 5} -2" stroke="#d9bd8a" stroke-width="1.3" stroke-linecap="round"/>`;
+      return `<svg viewBox="30 -4 140 138"><defs><linearGradient id="lq" x2="1"><stop stop-color="${S.dk(col, 0.12)}"/><stop offset=".28" stop-color="${S.lt(col, 0.18)}"/><stop offset=".7" stop-color="${col}"/><stop offset="1" stop-color="${S.dk(col, 0.16)}"/></linearGradient></defs><ellipse cx="${m}" cy="125" rx="50" ry="6" fill="#6b3a4622"/>${S.ph.use(S.ph.plain('beaker'), 57.4, 4, 85.3, 124)}${total ? `<g style="mix-blend-mode:multiply"><path d="M${l} ${ty}V114Q${l + 2} 121 ${m} 124.4Q${r - 2} 121 ${r} 114V${ty}Z" fill="url(#lq)" opacity=".86"/></g><ellipse cx="${m}" cy="${ty}" rx="${R}" ry="5.6" fill="${S.lt(col, 0.42)}"/><ellipse cx="${m}" cy="${ty}" rx="${R}" ry="5.6" fill="none" stroke="#fff" stroke-width=".8" opacity=".7"/>${s2}<path d="M74 ${ty + 9}V110" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="${total > 2 ? 0.45 : 0}"/>` : ''}${rod}${done >= 1 ? '<path d="M88 -1l1.4 4 4 1.4 -4 1.4 -1.4 4 -1.4 -4 -4 -1.4 4 -1.4ZM150 34l1.2 3.4 3.4 1.2 -3.4 1.2 -1.2 3.4 -1.2 -3.4 -3.4 -1.2 3.4 -1.2Z" fill="#d9b777"/>' : ''}</svg>`;
+    }
     return `<svg viewBox="30 0 140 136"><ellipse cx="100" cy="128" rx="54" ry="6" fill="#ecd6d2"/><path d="M60 ${y}H140V116Q140 124 132 124H68Q60 124 60 116Z" fill="${col}"/>${total ? `<ellipse cx="100" cy="${y}" rx="40" ry="5" fill="${S.lt(col, 0.4)}"/>${sw}` : ''}<path d="M56 24H144L140 32V116Q140 124 132 124H68Q60 124 60 116V32Z" fill="#ffffff44" stroke="#b9969a" stroke-width="2.4" stroke-linejoin="round"/><path d="M60 104H70M60 82H74M60 60H70M60 38H74" stroke="#b9969a" stroke-width="1.4"/><path d="M${106 + Math.cos(a) * 14} ${Math.max(60, 110 - Math.sin(a) * 5)}L${126 + Math.cos(a) * 9} 4" stroke="#d9c3a0" stroke-width="5" stroke-linecap="round"/>${done >= 1 ? '<path d="M84 18Q78 10 86 4M104 16Q98 8 106 2" stroke="#d9a6ad" stroke-width="2" fill="none" stroke-linecap="round"/>' : ''}</svg>`;
   }
   function stir(n) {
@@ -271,8 +277,8 @@
     for (let i = 0; i < 14; i++) { const x = 12 + rnd() * 76, y = kind === 'heart' ? 8 + rnd() * 34 : 10 + rnd() * 78, z = 9 + rnd() * 13; h += `<svg class="sp" viewBox="-10 -10 20 20" style="left:${x}%;top:${y}%;width:${z}px;animation-delay:${(rnd() * 0.35).toFixed(2)}s">${kind === 'heart' ? S.ic.heart(0, 0, 7, ['#e6929f', '#d9a6ad', '#f6d5d2'][i % 3]) : `<path d="M0 -9Q1.4 -1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4 -9 0Q-1.4 -1.4 0 -9Z" fill="${['#fff', '#f3dba6', '#f6d5d2'][i % 3]}"/>`}</svg>`; }
     b.insertAdjacentHTML('beforeend', `<div class="sps">${h}</div>`); b.classList.add(kind === 'heart' ? 'hop' : 'pop2'); setTimeout(() => { const q = $('.sps'); if (q) q.remove(); b.classList.remove('hop', 'pop2'); }, 1300);
   }
-  function autoLook() {
-    const has = (s) => S.STYLES.filter((x) => x.slot === s && x.lv <= st.lv).map((x) => x.id), pk = (a) => a[Math.floor(rnd() * a.length)];
+  function autoLook(no = []) {
+    const has = (s) => S.STYLES.filter((x) => x.slot === s && x.lv <= st.lv && !no.includes(x.id)).map((x) => x.id), pk = (a) => a[Math.floor(rnd() * a.length)];
     const [a, b, c] = pk([['rose', 'cream', 'choco'], ['pink', 'white', 'berry'], ['lav', 'white', 'blue'], ['mint', 'cream', 'choco'], ['sky', 'white', 'blue'], ['berry', 'pink', 'cream'], ['peach', 'cream', 'choco'], ['lemon', 'white', 'sky']]);
     const fb = pk(S.FABRICS.filter((x) => x.lv <= st.lv)).id, w = {};
     if (rnd() < 0.5) w.dress = [pk(has('dress')), fb, a]; else { w.top = [pk(has('top')), 'plain', b]; w.bottom = [pk(has('bottom')), fb, a]; }
@@ -299,7 +305,7 @@
     S.fillOrders(st, rnd); save();
     box(`<h2>委託</h2><p style="font-size:14px">沒有期限。交付可拿 1.8 倍價錢。</p>${st.orders.map((o, i) => {
       const ok = st.prods.filter((p) => S.orderOk(o, p));
-      return `<div class="od">${S.dollSvg(o.sp || S.SPECIES[(o.who.length + o.text.length) % 5], {}, { only: 1 })}<div><b style="font-weight:600">${o.who}</b><br>${o.text}${o.need ? `<br><small>${S.needOf(o).hint}</small>` : ''}</div><div class="btns"><button data-a="oskip" data-v="${i}">換一張</button>${ok.length ? `<button data-a="odo" data-v="${i}:${ok[0].id}" style="background:var(--deep);color:#fff">交付${esc(ok[0].name)}</button>` : `<button data-a="go" data-v="${o.kind === 'scent' ? 'craft' : 'sew'}">${o.kind === 'scent' ? '去調香' : '去裁縫'}</button>`}</div></div>`;
+      return `<div class="od">${S.dollSvg(o.sp || S.lookOf(o.who).sp, o.sp ? {} : S.lookOf(o.who).wear, { only: 1 })}<div><b style="font-weight:600">${o.who}</b><br>${o.text}${o.need ? `<br><small>${S.needOf(o).hint}</small>` : ''}</div><div class="btns"><button data-a="oskip" data-v="${i}">換一張</button>${ok.length ? `<button data-a="odo" data-v="${i}:${ok[0].id}" style="background:var(--deep);color:#fff">交付${esc(ok[0].name)}</button>` : `<button data-a="go" data-v="${o.kind === 'scent' ? 'craft' : 'sew'}">${o.kind === 'scent' ? '去調香' : '去裁縫'}</button>`}</div></div>`;
     }).join('')}<div class="foot"><button class="pill p" data-a="shut">關閉</button></div>`);
   }
   function notesBox() {
@@ -328,9 +334,10 @@
   }
   // ── 招呼客人：對話 → 挑商品 → 反應 ──
   let T = null;
+  const bg = (n) => (S.has && S.has(n) ? ` style="background-image:url(${S.src(n)})"` : '');
   function talkBox() {
     const l = T.lines[T.i], last = T.i === T.lines.length - 1; T.at = performance.now() + (calm ? 0 : [...l].length * 32);
-    layer.innerHTML = `<div class="talk ${T.i ? '' : 'in'}" role="dialog"><div class="sc">${T.sp ? S.dollSvg(T.sp, T.wear, { mood: T.mood }) : ''}${T.badge && last ? `<div class="bdg">${T.badge}</div>` : ''}</div><button class="tx" data-a="tnext"><b>${T.who}</b><span class="tw">${[...l].map((c, i) => `<em style="animation-delay:${i * 32}ms">${esc(c)}</em>`).join('')}</span><i>${last ? (T.end || '繼續') : '▾'}</i></button></div>`;
+    layer.innerHTML = `<div class="talk ${T.i ? '' : 'in'}" role="dialog"${bg('salon')}><div class="sc">${T.sp ? S.dollSvg(T.sp, T.wear, { mood: T.mood }) : ''}${T.badge && last ? `<div class="bdg">${T.badge}</div>` : ''}</div><button class="tx" data-a="tnext"><b>${T.who}</b><span class="tw">${[...l].map((c, i) => `<em style="animation-delay:${i * 32}ms">${esc(c)}</em>`).join('')}</span><i>${last ? (T.end || '繼續') : '▾'}</i></button></div>`;
   }
   const tags = (p) => (p.kind === 'scent' ? S.topAxes(S.feel(p.mats, p.r)).map((i) => S.AXES[i]).join('．') : S.TAGS[S.style(p.style).tag] + '．' + S.color(p.color).name);
   function pickBox() {
@@ -371,13 +378,13 @@
   // ── 開店動畫 ──
   function spawn() {
     const t = st.today; t.left--; t.guests++;
-    const g = S.newGuest(rnd); g.sp = S.SPECIES[Math.floor(rnd() * 5)]; g.wear = autoLook(); g.x = 195; g.fl = 2; g.op = 0;
+    const g = S.newGuest(rnd); g.sp = S.SPECIES[Math.floor(rnd() * S.SPECIES.length)]; g.wear = autoLook(['veil', 'bouquet', 'crown', 'slip']); g.x = 195; g.fl = 2; g.op = 0;
     const wish = S.wish(st, g, rnd); g.q = [];
     wish.forEach((w) => g.q.push({ go: w }, { visit: w }));
     g.q.push({ pay: 1 }, { out: 1 }); if (!wish.length) g.q = [{ say: '還在準備嗎？' }, { out: 1 }];
     if (t.asks && t.asks.length && t.guests % 3 === 2) {
       const a = t.asks.shift(); g.ask = a;
-      if (a.reg) { g.sp = S.REGS[a.reg].sp; g.wear = S.regWear(st, a.reg); g.who = S.REGS[a.reg].name; g.q = [{ out: 1 }]; } else g.who = S.GUESTS[Math.floor(rnd() * S.GUESTS.length)];
+      if (a.reg) { g.sp = S.REGS[a.reg].sp; g.wear = S.regWear(st, a.reg); g.who = S.REGS[a.reg].name; g.q = [{ out: 1 }]; } else { g.who = S.GUESTS[Math.floor(rnd() * S.GUESTS.length)]; Object.assign(g, S.lookOf(g.who)); }
       g.q.unshift({ ask: 1 });
     }
     guests.push(g); snd('door'); live();

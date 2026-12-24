@@ -35,9 +35,11 @@
     const [R, G, B] = rgb(hex), dark = (R + G + B) / 765, up = 0.55 + 0.35 * dark, pw = 1.25 - 0.45 * dark;
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;
-      const r = d[i], e = d[i + 1], b = d[i + 2], q = b > e ? (b - r) / (b + 1) : 0; let m = (q - 0.1) / 0.2; m = m < 0 ? 0 : m > 1 ? 1 : m;
+      let r = d[i], e = d[i + 1], b = d[i + 2]; const q = b > e ? (b - r) / (b + 1) : 0; let m = (q - 0.1) / 0.2; m = m < 0 ? 0 : m > 1 ? 1 : m;
+      const cool = m < 1 && r > 40 ? Math.min(1, Math.max(0, (b / r - 0.94) * 10)) : 0; // 象牙白的陰影被布料映得偏藍 → 換回暖色
+      if (cool) { const l = r * 0.3 + e * 0.59 + b * 0.11, k = cool * (1 - m); r += (Math.min(255, l * 1.04) - r) * k; e += (l * 0.99 - e) * k; b += (l * 0.92 - b) * k; d[i] = r; d[i + 1] = e; d[i + 2] = b; }
       if (m > 0) {
-        let l = (r * 0.3 + e * 0.59 + b * 0.11) / 142; const hi = l > 1 ? Math.min(1, (l - 1) * up) : 0; l = l < 1 ? Math.pow(l, pw) : 1;
+        let l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 142; const hi = l > 1 ? Math.min(1, (l - 1) * up) : 0; l = l < 1 ? Math.pow(l, pw) : 1;
         const x = pd ? pd[i] : R, y = pd ? pd[i + 1] : G, z = pd ? pd[i + 2] : B, gr = Math.min(b, Math.max(r, e) * 1.02);
         d[i] = (x * l + (255 - x * l) * hi) * m + r * (1 - m); d[i + 1] = (y * l + (255 - y * l) * hi) * m + e * (1 - m); d[i + 2] = (z * l + (255 - z * l) * hi) * m + gr * (1 - m);
       }
@@ -62,7 +64,7 @@
   // 放進 w×h 的框、底部置中（原點＝底部中心）
   const stand = (q, w, h, dy = 0) => { const k = Math.min(w / q.w, h / q.h); return use(q, (-q.w * k) / 2, -q.h * k + dy, q.w * k, q.h * k); };
   // 一層樓的牆和地板：牆換顏色花色，地板換木色；FLINE＝圖裡牆和地板的交界
-  S.FLINE = 0.83;
+  S.FLINE = 0.872;
   function room(wi, fi) {
     const wl = S.WALLS[wi], fl = S.FLOORS[fi];
     return reg(`room-${wi}-${fi}`, () => {
@@ -70,48 +72,43 @@
       g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, src.width, y, 0, 0, w, yy); g.drawImage(src, 0, y, src.width, src.height - y, 0, yy, w, h - yy);
       const im = g.getImageData(0, yy, w, h - yy), d = im.data, [R, G, B] = rgb(fl.c); let a = 0; for (let i = 0; i < d.length; i += 16) a += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; a /= d.length / 16;
       for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / a; d[i] = Math.min(255, R * l); d[i + 1] = Math.min(255, G * l); d[i + 2] = Math.min(255, B * l); }
-      g.putImageData(im, 0, yy); g.fillStyle = '#fff8f0'; g.globalAlpha = 0.16; g.fillRect(0, 0, w, yy); g.globalAlpha = 1; // 牆淡一點，櫃子才跳得出來
+      g.putImageData(im, 0, yy); g.fillStyle = '#fff8f0'; g.globalAlpha = 0.24; g.fillRect(0, 0, w, yy); g.globalAlpha = 1; // 牆淡一點，櫃子才跳得出來
       const o = wrap(c); o.type = 'image/jpeg'; return o;
     });
   }
+  // 單獨一張圖（門、花圈、禮物盒……）
+  S.pic = (n, cls) => { const q = plain(n); return `<svg class="${cls || ''}" viewBox="0 0 ${q.w} ${q.h}" aria-hidden="true">${use(q, 0, 0, q.w, q.h)}</svg>`; };
   S.ph = { room, plain, dyed, dyedHex, use, stand, IMG, made };
 
-  // ── 娃娃和衣服的位置（200×250 座標）──
-  // 娃娃：[左, 上, 寬]；head＝頭部橢圓 [cx, cy, rx, ry, 耳朵下緣]，衣服會塞到頭的後面
-  S.FIT = {
-    doll: {}, head: [100, 60, 50, 52, 80],
-    // 款式：[中心 x, 上緣 y, 寬]
-    w: {},
-    hand: [[[36, 142], [62, 134], [66, 178], [28, 180]], [[164, 142], [138, 134], [134, 178], [172, 180]]],
-  };
-  const slotOrder = ['shoe', 'bottom', 'top', 'dress', 'outer'];
-  // 一套穿搭由下到上的圖層：[圖, x, y, w, h, 裁切]
+  // ── 娃娃和衣服（200×250 座標）──
+  // 衣服是「穿在身上」畫的（v_ 圖），位置在 fits.js。由下到上：娃娃、鞋、裙褲、上衣、洋裝、外套、頸飾、頭再蓋一次、眼鏡、帽子、包包。
+  const TUCK = { pleat: 139, shorts: 141, pants: 129, tutu: 125, cake: 126 }, LOOSE = ['tee', 'blouse', 'frill', 'vest']; // 薄上衣紮進裙褲裡；數字＝腰線
+  const HEAD = 'M-40 -20H260V97H156.2A75 48.75 0 0 1 43.8 97H-40Z';
+  const tuckPath = (y) => `M-40 -20H260V280H-40ZM63 ${y}L54 ${y + 26}L50 205H150L146 ${y + 26}L137 ${y}Z`;
+  // 圖層：[圖, x, y, w, h, 裁切]
   function layers(sp, wear) {
-    const w = wear || {}, F = S.FIT, dn = 'd_' + sp, q = plain(dn), f = F.doll[sp] || [100 - q.w * 0.129, 4, q.w * 0.258], L = [], h = (q.h / q.w) * f[2], me = [q, f[0], f[1], f[2], h];
-    const put = (v) => { if (!v || !S.has(v[0])) return; const [n, fab, col] = v, z = dyed(n, col, fab), b = F.w[n] || [100, 100, 100], o = ((F.adj || {})[sp] || {})[S.style(n).slot] || [0, 0, 1], bw = b[2] * o[2]; L.push([z, b[0] + o[0] - bw / 2, b[1] + o[1], bw, (z.h / z.w) * bw]); };
-    L.push(me);
-    slotOrder.forEach((s) => { if (w.dress && (s === 'top' || s === 'bottom')) return; put(w[s]); });
-    if (w.dress || w.bottom || w.outer) L.push([...me, 'hand']);
-    put(w.neck); L.push([...me, 'head']); put(w.face); put(w.hat); put(w.bag);
+    const w = wear || {}, F = S.FITS, L = [], me = plain('d_' + sp), f = F.doll[sp], put = (v, cl) => { if (!v || !F.w[v[0]] || !S.has('v_' + v[0])) return; const z = dyed('v_' + v[0], v[2], v[1]), [x, y, b] = F.w[v[0]]; L.push([z, x, y, b, (z.h / z.w) * b, cl]); };
+    const doll = (cl) => L.push([me, f[0], f[1], f[2], (me.h / me.w) * f[2], cl]);
+    doll(); put(w.shoe);
+    if (w.dress) put(w.dress); else if (w.bottom && w.top && LOOSE.includes(w.top[0]) && TUCK[w.bottom[0]]) { put(w.top, 't' + TUCK[w.bottom[0]]); put(w.bottom); } else { put(w.bottom); put(w.top); }
+    put(w.outer); put(w.neck); doll('head'); put(w.face); put(w.hat); put(w.bag);
     return L;
   }
-  const headPath = (sp) => { const [cx, cy, rx, ry, y] = ((S.FIT.heads || {})[sp]) || S.FIT.head; return `M-40 -20H240V${y}H${cx + rx}A${rx} ${ry} 0 0 1 ${cx - rx} ${y}H-40Z`; };
-  const handPath = () => S.FIT.hand.map((p) => 'M' + p.map((q) => q.join(' ')).join('L') + 'Z').join('');
+  const clip = (c) => (c === 'head' ? HEAD : tuckPath(+c.slice(1)));
   // 三隻店員和衣服的圖都到齊才換成新娃娃，不會出現沒穿衣服或畫風混在一起
-  S.dollReady = (sp) => S.has('d_' + sp) && ['d_lamb', 'd_squirrel', 'd_panda', 'aline', 'blouse', 'mary', 'beret'].every(S.has);
+  S.dollReady = (sp) => !!S.FITS && !!S.FITS.doll[sp] && S.has('d_' + sp) && ['d_lamb', 'd_squirrel', 'd_panda', 'v_tee', 'v_pleat', 'v_aline', 'v_mary', 'v_beret', 'v_round', 'v_basket'].every(S.has);
   // 大圖：分層 <use>
   S.dollLayers = function (sp, wear) {
-    const id = 'h' + sp; if (!document.getElementById('cp-' + id)) defs().insertAdjacentHTML('beforeend', `<clipPath id="cp-${id}"><path d="${headPath(sp)}"/></clipPath>` + (document.getElementById('cp-hand') ? '' : `<clipPath id="cp-hand"><path d="${handPath()}"/></clipPath>`));
-    return layers(sp, wear).map(([q, x, y, w, h, c]) => (c ? `<g clip-path="url(#cp-${c === 'hand' ? 'hand' : id})">${use(q, x, y, w, h)}</g>` : use(q, x, y, w, h))).join('');
+    return layers(sp, wear).map(([q, x, y, w, h, c]) => { if (c && !document.getElementById('cp-' + c)) defs().insertAdjacentHTML('beforeend', `<clipPath id="cp-${c}"><path clip-rule="evenodd" d="${clip(c)}"/></clipPath>`); return c ? `<g clip-path="url(#cp-${c})">${use(q, x, y, w, h)}</g>` : use(q, x, y, w, h); }).join('');
   };
-  // 小圖：合成一張（店面走動用，省效能）
+  // 小圖：合成一張（店面走動用，省效能）；左右多留一點給斗篷、花籃
   S.dollFlat = function (sp, wear, px = 330) {
     const w = wear || {}, id = 'dl-' + sp + '-' + Object.keys(w).sort().filter((k) => w[k]).map((k) => w[k].join('_')).join('-');
     const q = reg(id, () => {
-      const k = px / 262, c = cv(200 * k, px), g = c.getContext('2d'); g.scale(k, k); g.translate(0, 8); g.imageSmoothingQuality = 'high';
-      layers(sp, w).forEach(([z, x, y, a, b, cl]) => { g.save(); if (cl) g.clip(new Path2D(cl === 'hand' ? handPath() : headPath(sp))); if (z.c) g.drawImage(z.c, x, y, a, b); else { const n = z.id.slice(2), r = S.ATLAS[n]; g.drawImage(IMG[r[0]], r[1], r[2], r[3], r[4], x, y, a, b); } g.restore(); });
+      const k = px / 262, c = cv(224 * k, px), g = c.getContext('2d'); g.scale(k, k); g.translate(10, 8); g.imageSmoothingQuality = 'high';
+      layers(sp, w).forEach(([z, x, y, a, b, cl]) => { g.save(); if (cl) g.clip(new Path2D(clip(cl)), 'evenodd'); if (z.c) g.drawImage(z.c, x, y, a, b); else { const r = S.ATLAS[z.id.slice(2)]; g.drawImage(IMG[r[0]], r[1], r[2], r[3], r[4], x, y, a, b); } g.restore(); });
       return wrap(c);
     });
-    return use(q, 0, -8, 200, 262);
+    return use(q, -10, -8, 224, 262);
   };
 })();

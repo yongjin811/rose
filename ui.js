@@ -55,13 +55,13 @@
   }
   function drawShop() {
     const sc = $('.scene'); if (!sc) return;
-    const H = Math.max(S.MINH, Math.round((390 * sc.clientHeight) / sc.clientWidth)), r = S.shopSvg(st, H, U.edit); y0 = r.y0;
-    sc.innerHTML = `<svg viewBox="0 0 390 ${H}">${r.svg}<g id="gs"></g></svg><i class="dusk"></i>${U.edit || calm || !(S.has && S.has('garland')) ? '' : petals}`;
+    const H = Math.max(S.MINH, Math.round((390 * sc.clientHeight) / sc.clientWidth)), r = S.shopSvg(U.edit && U.try != null ? S.trySkin(st, U.try) : st, H, U.edit); y0 = r.y0;
+    sc.innerHTML = `<svg viewBox="0 0 390 ${H}">${r.svg}<g id="gs"></g></svg><i class="dusk"></i>${U.edit || calm || !(S.has && S.has('garland')) ? '' : petals(S.skinNow())}`;
     drawSel();
     guests.concat(crew).forEach((g) => (g.el = null)); live();
   }
   // 店裡偶爾飄下幾片花瓣
-  const petals = `<div class="ptl" aria-hidden="true">${[[8, 19, -3], [27, 23, -14], [46, 21, -8], [66, 25, -19], [84, 20, -11], [94, 24, -5]].map((p, i) => `<i style="left:${p[0]}%;animation-duration:${p[1]}s;animation-delay:${p[2]}s;--c:${['#f3c9cd', '#fbeee2', '#e6a9b2'][i % 3]}"></i>`).join('')}</div>`;
+  const petals = (k) => `<div class="ptl ${k.k}" aria-hidden="true">${[[8, 19, -3], [27, 23, -14], [46, 21, -8], [66, 25, -19], [84, 20, -11], [94, 24, -5]].map((p, i) => `<i style="left:${p[0]}%;animation-duration:${p[1]}s;animation-delay:${p[2]}s;--c:${k.ptl[i % 3]}"></i>`).join('')}</div>`;
   const asker = () => guests.find((g) => g.asking);
   function live() {
     const d = $('.dusk'); if (d) { const t = st.today, k = st.phase === 'open' && t ? t.guests / Math.max(1, t.guests + t.left) : 0; d.style.opacity = Math.max(0, (k - 0.4) / 0.6).toFixed(2); }
@@ -73,14 +73,17 @@
     const m = U.sel && thing(U.sel), t = m ? 'col' : U.etab === 'col' ? 'mod' : U.etab;
     let row = '';
     if (t === 'mod') row = st.mods.filter((x) => x.cell == null).map((x) => chip('put', x.id, S.modIcon(x.t, x.c), S.MODS[x.t].name, { sub: '倉庫' })).join('') + Object.keys(S.MODS).map((k) => { const d = S.MODS[k]; return d.only && st.mods.some((x) => x.t === k) ? '' : chip('buy', k, S.modIcon(k), d.name, { sub: st.lv < d.lv ? 'Lv ' + d.lv : money(d.price), off: st.lv < d.lv || st.money < d.price }); }).join('');
-    else if (t === 'wall' || t === 'floor') row = (t === 'wall' ? S.WALLS.map((w) => chip('wall', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${S.fab(w.f, w.c)}"/></svg>`, S.color(w.c).name, { on: st.wall[0] === w.id, sub: st.ownW.includes(w.id) || !w.price ? '已有' : money(w.price) })) : S.FLOORS.map((w) => chip('floor', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${w.c}"/><path d="M0 15H60M20 0V15M42 15V30" stroke="#0002" fill="none"/></svg>`, w.name, { on: st.floor[0] === w.id, sub: st.ownF.includes(w.id) || !w.price ? '已有' : money(w.price) }))).join('');
+    else if (t === 'skin' && U.try != null) { const k = S.SKINS[U.try], own = st.ownS.includes(k.id); row = `<div class="trybar"><p><b>${k.name}</b>${k.note}</p><button class="pill" data-a="skoff">不用了</button><button class="pill p" data-a="skok" ${own || st.money >= k.price ? '' : 'disabled'}>${own ? '換上' : `${money(k.price)} 換上`}</button></div>`; }
+    else if (t === 'skin') row = S.SKINS.map((k) => `<button class="skc ${(st.skin || 0) === k.id ? 'on' : ''}" data-a="skin" data-v="${k.id}">${S.skinIcon(st, k.id)}<span>${k.name}</span><small>${(st.skin || 0) === k.id ? '使用中' : st.ownS.includes(k.id) ? '已有' : money(k.price)}</small></button>`).join('') + '<button class="chip" data-a="skmatch">櫃子<br>配成同色</button>';
+    else if (t === 'wall' && st.skin) row = `<p style="margin:auto;font-size:14px;line-height:1.5;text-align:center">「${S.SKINS[st.skin].name}」的牆面是整套設計。<br>想換壁紙，先到風格選「玫瑰沙龍」。</p>`;
+    else if (t === 'wall' || t === 'floor') row = (t === 'floor' && st.skin ? `<button class="skc ${S.floorId(st) < 0 ? 'on' : ''}" data-a="floor0">${S.skinIcon(st, st.skin)}<span>原本的</span><small>已有</small></button>` : '') + (t === 'wall' ? S.WALLS.map((w) => chip('wall', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${S.fab(w.f, w.c)}"/></svg>`, S.color(w.c).name, { on: st.wall[0] === w.id, sub: st.ownW.includes(w.id) || !w.price ? '已有' : money(w.price) })) : S.FLOORS.map((w) => chip('floor', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${w.c}"/><path d="M0 15H60M20 0V15M42 15V30" stroke="#0002" fill="none"/></svg>`, w.name, { on: S.floorId(st) === w.id, sub: st.ownF.includes(w.id) || !w.price ? '已有' : money(w.price) }))).join('');
     else if (t === 'prop') row = S.PROPS.filter((p) => S.propLeft(st, p.id) > 0).map((p) => chip('pput', p.id, S.propIcon(p.id), p.name, { sub: '倉庫 ' + S.propLeft(st, p.id) })).join('') + S.PROPS.map((p) => chip('pbuy', p.id, S.propIcon(p.id), p.name, { sub: st.lv < p.lv ? 'Lv ' + p.lv : money(p.price), off: st.lv < p.lv || st.money < p.price })).join('');
     else if (m && m.x != null) row = `<button class="chip" data-a="store">收進<br>倉庫</button><button class="chip" data-a="pflip">左右<br>翻面</button><p style="margin:auto;font-size:14px">拖曳移動，雙指縮放</p>`;
     else row = m ? `<button class="chip" data-a="store">收進<br>倉庫</button>` + S.COLORS.map((c) => `<button class="sw ${m.c === c.id ? 'on' : ''}" data-a="mcol" data-v="${c.id}" aria-label="${c.name}" style="background:${c.hex}"></button>`).join('') : '<p style="margin:auto">先點一個櫃子，就能換顏色</p>';
     const tb = (k, n) => `<button data-a="etab" data-v="${k}" class="${t === k ? 'on' : ''}">${n}</button>`;
-    return `<div class="ebar"><div class="tabs">${tb('mod', '櫃子')}${tb('prop', '花飾')}${tb('wall', '牆面')}${tb('floor', '地板')}<button data-a="undo" ${U.undo.length ? '' : 'disabled style="opacity:.4"'}>復原</button><button class="on" data-a="done">完成</button></div><div class="row" data-k="e${t}">${row}</div></div>`;
+    return `<div class="ebar"><div class="tabs seven">${tb('skin', '風格')}${tb('mod', '櫃子')}${tb('prop', '花飾')}${tb('wall', '牆面')}${tb('floor', '地板')}<button data-a="undo" ${U.undo.length ? '' : 'disabled style="opacity:.4"'}>復原</button><button class="on" data-a="done">完成</button></div><div class="row" data-k="e${t}">${row}</div></div>`;
   }
-  const snap = () => { U.undo.push(JSON.stringify([st.mods.map((m) => [m.id, m.cell, m.c, m.px, m.py, m.z]), st.wall, st.floor, st.props])); if (U.undo.length > 30) U.undo.shift(); };
+  const snap = () => { U.undo.push(JSON.stringify([st.mods.map((m) => [m.id, m.cell, m.c, m.px, m.py, m.z]), st.wall, st.floor, st.props, st.skin || 0, st.skF])); if (U.undo.length > 30) U.undo.shift(); };
   function pt(svg, e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; }
   const thing = (id) => S.by(st.mods, id) || S.by(st.props, id), elOf = (o) => $(o.x != null ? `.prop[data-p="${o.id}"]` : `.mod[data-m="${o.id}"]`);
   const placed = () => st.mods.filter((m) => m.cell != null).concat(st.props), spots = () => Object.fromEntries(placed().map((o) => [o.id, S.roomCss(o, y0)]));
@@ -95,7 +98,7 @@
   }
   // ── 佈置：直接在店面上拖曳、縮放 ──
   function roomDown(e) {
-    const svg = $('.scene svg'); if (!svg || !e.target.closest('.scene')) return; if (e.isPrimary) fing.clear();
+    const svg = $('.scene svg'); if (!svg || !e.target.closest('.scene')) return; if (U.try != null) return; if (e.isPrimary) fing.clear();
     fing.set(e.pointerId, { x: e.clientX, y: e.clientY }); hold(svg, e);
     if (fing.size === 2) { const o = drag && drag.ro ? drag.ro : U.sel && thing(U.sel); if (!o) return; snap(); if (drag && drag.at) S.setSpot(o, ...drag.at); if (drag && drag.g) drag.g.classList.remove('drag'); $('.scene').classList.remove('dragging'); U.sel = o.id; drag = { ro: o, pinch: 1, d0: gap(), s0: S.spot(o)[2] }; return; }
     if (fing.size > 1) return;
@@ -219,7 +222,7 @@
       <div class="hint">拖曳移動　雙指或拉圓點縮放　點兩下翻轉　往下拖收回</div>
       <div class="tabs">${tabs.map((x) => `<button data-a="ztab" data-v="${x[0]}" class="${U.ztab === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div><div class="row" style="flex:0 0 82px" data-k="z${U.ztab}">${row}</div></section>`;
   }
-  function zoomDraw() { const s = $('.zoom svg'); if (s) s.innerHTML = (S.has && S.has('hall') ? S.ph.use(S.ph.hallBig(st.wall[0], st.floor[0]), (S.MODS[S.by(st.mods, U.zoom).t].w === 2 ? 123 : 61) - 175, 114 - 622 * S.HLINE, 350, 622) : '') + S.modSvg(st, S.by(st.mods, U.zoom), U.zi); }
+  function zoomDraw() { const s = $('.zoom svg'); if (s) s.innerHTML = (S.has && S.has('hall') ? S.ph.use(S.hallBigOf(st), (S.MODS[S.by(st.mods, U.zoom).t].w === 2 ? 123 : 61) - 175, 114 - 622 * S.HLINE, 350, 622) : '') + S.modSvg(st, S.by(st.mods, U.zoom), U.zi); }
 
   // ── 調香 ──
   const STEP = ['選香材', '調和', '裝瓶', '命名上架'];
@@ -338,7 +341,7 @@
   }
   function floDraw() {
     const s = $('#fsv'); if (!s) return; const t = S.has('m_taster') ? S.ph.dyed('m_taster', 'cream') : null;
-    s.innerHTML = (S.has('hall') ? S.ph.use(S.ph.hallBig(st.wall[0], st.floor[0]), -160, 262 - 924 * S.HLINE, 520, 924) : '') + (t ? `<ellipse cx="100" cy="258" rx="92" ry="12" fill="url(#shd)"/><svg x="-2" y="211.5" width="204" height="140" viewBox="0 58 122 84">${S.ph.use(t, ...S.MODFIT.taster)}</svg>` : '') + S.floSvg(B, B.sel);
+    s.innerHTML = (S.has('hall') ? S.ph.use(S.hallBigOf(st), -160, 262 - 924 * S.HLINE, 520, 924) : '') + (t ? `<ellipse cx="100" cy="258" rx="92" ry="12" fill="url(#shd)"/><svg x="-2" y="211.5" width="204" height="140" viewBox="0 58 122 84">${S.ph.use(t, ...S.MODFIT.taster)}</svg>` : '') + S.floSvg(B, B.sel);
     floSay();
   }
   function floSay() { const e = $('.flo .say'); if (!e) return; const r = S.floScore(B), f = B.s[B.sel] && S.flower(B.s[B.sel][0]); e.innerHTML = `<b>${B.s.length} 枝</b>${B.s.length ? pearls(r.s) : ""}<span>${f && f.word ? f.name + '：' + f.word : r.say}</span>`; }
@@ -591,9 +594,10 @@
     },
     tkeep() { const n = S.needOf(T.ask); st.orders = st.orders.slice(-2); st.orders.push({ who: T.who, sp: T.g.sp, kind: n.kind, need: T.ask.need, text: n.text }); leaveAsk(); toast('記進委託了，做好再交給她'); },
     tno() { T.lines = T.ask.reg ? ['沒關係，我過兩天再來。你慢慢想。'] : ['好，我再逛逛。']; if (T.ask.reg) st.reg[T.ask.reg].next = st.day + 1; T.i = 0; T.end = '送她出門'; T.badge = ''; T.then = leaveAsk; talkBox(); }, tobook() { shut(); U.scr = 'book'; render(); news(); },
-    edit() { U.edit = true; U.sel = null; U.undo = []; U.etab = 'mod'; render(); toast('拖到哪就放哪，疊在別的櫃子上會互換'); },
-    done() { U.edit = false; U.sel = null; save(true); render(); }, etab(v) { U.etab = v; U.sel = null; render(); },
-    undo() { const j = U.undo.pop(), from = spots(); if (!j) return; const [m, w, f, pr] = JSON.parse(j); if (pr) st.props = pr; U.sel = null; m.forEach((x) => { const o = S.by(st.mods, x[0]); if (o) { S.store(o); o.cell = x[1]; o.c = x[2]; if (x[3] != null) { o.px = x[3]; o.py = x[4]; } o.z = x[5] || 1; } }); st.mods.forEach((o) => { if (!m.some((x) => x[0] === o.id)) S.store(o); }); st.wall = w; st.floor = f; save(); render(); glide(from); },
+    edit() { U.edit = true; U.sel = null; U.try = null; U.undo = []; U.etab = 'mod'; render(); toast('拖到哪就放哪，疊在別的櫃子上會互換'); },
+    done() { U.edit = false; U.sel = null; U.try = null; save(true); render(); }, etab(v) { U.etab = v; U.sel = null; U.try = null; render(); }, skin(v) { trySkin(+v); }, skoff() { keepOld(); U.try = null; render(); veil(); }, skok() { wearSkin(U.try); },
+    skmatch() { snap(); S.wearSkin(st, st.skin || 0, true); save(); render(); snd('soft'); }, floor0() { snap(); S.setFloor(st, -1); save(); render(); },
+    undo() { const j = U.undo.pop(), from = spots(); if (!j) return; const [m, w, f, pr, sk, sf] = JSON.parse(j); if (pr) st.props = pr; st.skin = sk; st.skF = sf; U.try = null; U.sel = null; m.forEach((x) => { const o = S.by(st.mods, x[0]); if (o) { S.store(o); o.cell = x[1]; o.c = x[2]; if (x[3] != null) { o.px = x[3]; o.py = x[4]; } o.z = x[5] || 1; } }); st.mods.forEach((o) => { if (!m.some((x) => x[0] === o.id)) S.store(o); }); st.wall = w; st.floor = f; save(); render(); glide(from); },
     put(v) { const m = S.by(st.mods, +v), from = spots(); snap(); if (!S.putMod(st, m)) toast('放在店中間了，拖到喜歡的位置'); U.sel = m.id; snd('drop'); save(); render(); glide(from); },
     pput(v) { if (st.props.length >= S.PROPMAX) return toast('花飾擺滿了，先收一件進倉庫'); const from = spots(); snap(); U.sel = S.putProp(st, v).id; snd('leaf'); save(); render(); glide(from); },
     pbuy(v) { const d = S.prop(v); if (st.lv < d.lv) return toast(`店面 ${d.lv} 級開放`); if (st.money < d.price) return toast('錢還不夠'); if (st.props.length >= S.PROPMAX) return toast('花飾擺滿了，先收一件進倉庫'); ask(`買${d.name}，${money(d.price)}？`, '買', 'pbuyok', v); },
@@ -707,7 +711,18 @@
   const name = () => { const n = $('#sn'); if (n && n.value.trim()) st.name = n.value.trim(); };
   function deal(w, own, k) {
     if (w.price && !own.includes(w.id)) { if (st.money < w.price) return toast('錢還不夠'); U.pay = [w, own, k]; return ask(`${k === 'wall' ? '壁紙' : '地板'} ${money(w.price)}，整間店一起換`, '買', 'dealok'); }
-    snap(); st[k] = [w.id, w.id, w.id]; save(); render();
+    snap(); if (k === 'floor') S.setFloor(st, w.id); else st[k] = [w.id, w.id, w.id]; save(); render();
+  }
+  // 換風格：先整間試看，喜歡再換上；畫面淡過去，不會閃一下
+  function veil() { const o = $('.scene svg'); if (calm || !U.old || !o) return; const c = U.old; U.old = null; c.classList.add('oldv'); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id')); $('.scene').appendChild(c); setTimeout(() => c.remove(), 520); }
+  const keepOld = () => { const o = $('.scene svg'); U.old = o ? o.cloneNode(true) : null; };
+  async function trySkin(v) {
+    if (v === (st.skin || 0)) { if (U.try != null) { keepOld(); U.try = null; render(); veil(); } return; }
+    if (!S.skinReady(v)) { toast('正在把東西搬進來', 2500); try { await S.loadSkin(v); } catch (e) { return toast('網路不穩，等一下再試'); } if (!U.edit || U.etab !== 'skin') return; }
+    keepOld(); U.try = v; render(); veil(); snd('page');
+  }
+  function wearSkin(v) {
+    if (!S.buySkin(st, v)) return toast('錢還不夠'); snap(); S.wearSkin(st, v); U.try = null; save(true); render(); snd('up'); sparkle(); const g = document.createElement('div'); g.className = 'skdone'; g.innerHTML = glint(16) + `<b>${S.SKINS[v].name}</b>`; $('.scene').appendChild(g); setTimeout(() => g.remove(), 1900);
   }
   A.dealok = () => { const [w, own, k] = U.pay; st.money -= w.price; own.push(w.id); shut(); deal(w, own, k); snd('ok'); };
   const dressed = () => { U.say = null; save(); };
@@ -730,11 +745,13 @@
   document.addEventListener('wheel', (e) => { if (!U.zoom || U.zi < 0 || !e.target.closest('.zoom')) return; e.preventDefault(); const o = S.by(st.mods, U.zoom).items[U.zi]; setSize((o.s || 1) * (e.deltaY < 0 ? 1.06 : 0.94)); save(); }, { passive: false });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   let seen = ''; new ResizeObserver(() => { const k = app.clientWidth + 'x' + app.clientHeight; if (k === seen) return; seen = k; if (st && U.scr === 'shop' && !drag) drawShop(); }).observe(app);
-  function fix() { S.toHall(st); U.bloomed = S.toBloom(st); S.toFree(st); if (st.music == null) st.music = true; mv = st.money; ['deco', 'wear'].forEach((k) => (st[k] = st[k] || {})); ['looks', 'found', 'orders', 'ledger', 'seen'].forEach((k) => (st[k] = st[k] || [])); S.fillPaper(st, rnd); S.regToday(st); if (st.phase === 'closed') S.nextDay(st); if (st.phase === 'open' && !st.today) st.phase = 'prep'; }
+  function fix() { S.toHall(st); U.bloomed = S.toBloom(st); S.toFree(st); S.toSkin(st); if (!S.skinReady(st.skin)) S.loadSkin(st.skin).then(() => render()).catch(() => {}); if (st.music == null) st.music = true; mv = st.money; ['deco', 'wear'].forEach((k) => (st[k] = st[k] || {})); ['looks', 'found', 'orders', 'ledger', 'seen'].forEach((k) => (st[k] = st[k] || [])); S.fillPaper(st, rnd); S.regToday(st); if (st.phase === 'closed') S.nextDay(st); if (st.phase === 'open' && !st.today) st.phase = 'prep'; }
   function bloomBox(aw) { box(`<h2>店裡開花了</h2>${showcase(S.floBig(Object.values(st.flo)[0]))}<p>花店老闆送來花藝角和兩盆花。<br>想自己插，就到「花藝」買花材。</p>${aw > 0 ? `<p>你不在時，店員賺了 ${money(aw)}。</p>` : ''}<div class="foot"><button class="pill" data-a="shut2">先看看店面</button><button class="pill p" data-a="go" data-v="flo">去插花</button></div>`); }
   let begin = () => {};
   const bar = (p) => { const b = $('.boot i'); if (b) b.style.setProperty('--w', Math.round(p * 100) + '%'); };
-  Promise.all([S.load(), S.loadArt ? S.loadArt(bar) : 0]).then(([r]) => {
+  // 現在用的風格的圖也要到齊才開門；真的拿不到就先用原本的店面，圖到了再換
+  const skinFirst = (r) => Promise.race([S.loadSkin(r.st && r.st.skin).catch(() => {}), new Promise((ok) => setTimeout(ok, 20000))]);
+  Promise.all([S.load().then(async (r) => { await skinFirst(r); return r; }), S.loadArt ? S.loadArt(bar) : 0]).then(([r]) => {
     cloud = r.cloud; failCloud = r.fail; const fresh = !r.st; st = r.st || S.newGame(); fix();
     const aw = !fresh && st.phase === 'prep' ? S.away(st, Date.now() - (st.at || Date.now())) : 0;
     S.ui = { tick, get st() { return st; }, set st(v) { st = v; }, U, A, render, get C() { return C; }, get B() { return B; }, get guests() { return guests; }, get crew() { return crew; } };

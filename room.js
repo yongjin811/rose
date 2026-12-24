@@ -4,7 +4,7 @@
 (function () {
   const S = window.S, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), has = (n) => !!(S.has && S.has(n));
   const BASE = 139; // 櫃子腳底離格子頂端多遠
-  S.PROPS = [['rug', '玫瑰地毯', 1, 300, 330], ['hydpot', '繡球花盆', 1, 180, 80], ['mound', '玫瑰花叢', 1, 140, 78], ['crate', '小花箱', 1, 120, 72], ['topi', '玫瑰樹', 2, 220, 72], ['bucket', '玫瑰花桶', 2, 160, 74], ['pillar', '玫瑰花柱', 3, 280, 82]].map((p) => ({ id: p[0], name: p[1], lv: p[2], price: p[3], w: p[4] }));
+  S.PROPS = [['rug', '花草地毯', 1, 300, 330], ['hydpot', '繡球花盆', 1, 180, 80], ['mound', '玫瑰花叢', 1, 140, 78], ['crate', '小花箱', 1, 120, 72], ['topi', '玫瑰樹', 2, 220, 72], ['bucket', '玫瑰花桶', 2, 160, 74], ['pillar', '玫瑰花柱', 3, 280, 82]].map((p) => ({ id: p[0], name: p[1], lv: p[2], price: p[3], w: p[4] }));
   S.prop = (id) => S.by(S.PROPS, id); S.PROPMAX = 14; S.ZMIN = 0.7; S.ZMAX = 1.3;
   S.modW = (m) => (S.MODS[m.t].w === 2 ? 246 : 122);
 
@@ -64,7 +64,7 @@
   // 原點＝底部中心
   S.propSize = (t) => { const w = S.prop(t).w; if (t === 'rug') return [w, 118]; const n = 'x_' + t, a = has(n) && S.ATLAS[n]; return [w, a ? (a[4] / a[3]) * w : w]; };
   S.propSvg = function (t) {
-    const n = t === 'rug' ? 'rug' : 'x_' + t; if (!has(n)) return ''; const [w, h] = S.propSize(t);
+    const n = t === 'rug' ? S.skArt('r_', 'rug') : 'x_' + t; if (!has(n)) return ''; const [w, h] = S.propSize(t);
     return (t === 'rug' ? '' : `<ellipse cx="3" cy="-1" rx="${(w * 0.46).toFixed(1)}" ry="${(w * 0.075).toFixed(1)}" fill="url(#shd)"/>`) + S.ph.use(S.ph.plain(n), -w / 2, -h, w, h);
   };
   S.propIcon = (t) => { const [w, h] = S.propSize(t); return `<svg viewBox="${-w / 2} ${-h} ${w} ${h + 4}" aria-hidden="true">${S.propSvg(t)}</svg>`; };

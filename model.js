@@ -33,7 +33,7 @@
       },
       looks: [], found: [], orders: [], ledger: [], today: null, paper: null, next: null, seen: [], reg: null, total: { sold: 0, orders: 0 },
     };
-    if (S.toBloom) S.toBloom(st); if (S.toFree) S.toFree(st); return st;
+    if (S.toBloom) S.toBloom(st); if (S.toFree) S.toFree(st); if (S.toSkin) S.toSkin(st); return st;
   };
 
   // 店面改成一整間（12/24）：舊存檔的牆、地板合成一種；櫃子顏色還是最早的預設才換成新配色，自己換過的不動

@@ -9,8 +9,10 @@
   const url = (f) => BASE + f + (S.AV && S.AV[f] ? '?v=' + S.AV[f] : ''); // 有版本號的檔案存進手機後就不用再下載
   S.src = (n) => url(S.ATLAS[n][0]);
   // 圖沒到齊不開門；斷線會自己重試。等超過 60 秒才先開門，晚到的圖再補上
+  // 店面風格的圖（sk_、sd_、st_）用到才拿，開門不用多等
+  const own = (f) => /^s[kdt]_/.test(f);
   S.loadArt = function (step) {
-    const fs = [...new Set(Object.values(S.ATLAS || {}).map((a) => a[0]))]; let n = 0, open = false;
+    const fs = [...new Set(Object.values(S.ATLAS || {}).map((a) => a[0]))].filter((f) => !own(f)); let n = 0, open = false;
     return new Promise((go) => {
       const ready = () => { if (!open) { open = true; go(); } };
       if (!fs.length) ready();
@@ -24,6 +26,9 @@
       setTimeout(ready, 60000);
     });
   };
+  const got = {};
+  const fetchOne = (f) => got[f] || (got[f] = new Promise((ok, no) => { const get = (k) => { const im = new Image(); im.onload = () => { IMG[f] = im; ok(); }; im.onerror = () => { if (k < 4) setTimeout(() => get(k + 1), 500 * k); else { delete got[f]; no(Error('art')); } }; im.src = url(f); }; get(1); }));
+  S.loadSkin = (id) => (id ? Promise.all(['sk_', 'sd_', 'st_'].map((p) => p + S.SKINS[id].k + '.webp').concat('sk_bits.webp').map(fetchOne)) : Promise.resolve());
   S.artUrls = () => [...new Set(Object.values(S.ATLAS).map((a) => url(a[0])))];
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   function cut(n) { const [f, x, y, w, h] = S.ATLAS[n], c = cv(w, h); c.getContext('2d', { willReadFrequently: true }).drawImage(IMG[f], x, y, w, h, 0, 0, w, h); return c; }
@@ -100,7 +105,7 @@
   }
   // 單獨一張圖（門、花圈、禮物盒……）
   S.pic = (n, cls) => { const q = plain(n); return `<svg class="${cls || ''}" viewBox="0 0 ${q.w} ${q.h}" aria-hidden="true">${use(q, 0, 0, q.w, q.h)}</svg>`; };
-  S.ph = { reg, hall, hallBig, plain, dyed, dyedHex, use, stand, IMG, made };
+  S.ph = { reg, wood, hall, hallBig, plain, dyed, dyedHex, use, stand, IMG, made };
 
   // ── 娃娃和衣服（200×250 座標）──
   // 衣服是「穿在身上」畫的（v_ 圖），位置在 fits.js。由下到上：娃娃、鞋、裙褲、上衣、洋裝、外套、頸飾、頭再蓋一次、眼鏡、帽子、包包。

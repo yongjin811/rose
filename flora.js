@@ -108,11 +108,11 @@
   S.floBig = (a) => `<svg viewBox="10 26 180 214" aria-hidden="true">${ready() ? S.floSvg(a) : ''}</svg>`;
 
   // ── 店面的花飾：不能點、不擋櫃子 ──
-  const at = (n, x, y, w, o = '') => { const q = img('x_' + n), h = (q.h / q.w) * w; return `<g transform="translate(${x} ${y})${o}">${S.ph.use(q, -w / 2, -h, w, h)}</g>`; };
+  const at = (n, x, y, w, o = '') => { const q = img(n), h = (q.h / q.w) * w; return `<g transform="translate(${x} ${y})${o}">${S.ph.use(q, -w / 2, -h, w, h)}</g>`; };
   const shade = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 0.16).toFixed(1)}" fill="url(#shd)"/>`;
   const real = () => !!(S.has && S.has('garland') && S.has('x_mound'));
-  S.bloomWall = (y0) => { if (!real()) return ''; const q = img('garland'); return S.ph.use(q, -6, y0 - 16, 402, 402 * (q.h / q.w)); };
+  S.bloomWall = (y0) => { if (!real()) return ''; const q = img(S.skArt('g_', 'garland')); return S.ph.use(q, -6, y0 - 16, 402, 402 * (q.h / q.w)); };
   // 空著的格子放一盆落地花，店裡就不會空一塊
-  S.bloomDolls = () => (real() ? `<g pointer-events="none">${at('corner', 20, 62, 46) + at('corner', 226, 62, 46, ' scale(-1 1)') + at('mound', 24, 141, 50) + at('mound', 222, 141, 50, ' scale(-1 1)')}</g>` : '');
-  S.bloomFront = (yb, H) => (real() && H - yb > 62 ? `<g pointer-events="none">${shade(46, yb + 45, 34) + at('crate', 44, yb + 48, 70) + shade(346, yb + 45, 30) + at('hydpot', 344, yb + 48, 62)}</g>` : '');
+  S.bloomDolls = () => { if (!real()) return ''; const c = S.skArt('c_', 'x_corner'), m = S.skArt('c_', 'x_mound'), t = c === m ? 50 : 62; return `<g pointer-events="none">${at(c, 20, t, 46) + at(c, 226, t, 46, ' scale(-1 1)') + at(m, 24, 141, 50) + at(m, 222, 141, 50, ' scale(-1 1)')}</g>`; };
+  S.bloomFront = (yb, H) => { if (!real() || H - yb <= 62) return ''; const p = S.skArt('p_', ''), h = p && img(p), w = p && Math.min(62, (84 * h.w) / h.h); return `<g pointer-events="none">${shade(46, yb + 45, 34) + (p ? at(p, 46, yb + 48, w) : at('x_crate', 44, yb + 48, 70)) + shade(346, yb + 45, 30) + (p ? at(p, 344, yb + 48, w, ' scale(-1 1)') : at('x_hydpot', 344, yb + 48, 62))}</g>`; };
 })();

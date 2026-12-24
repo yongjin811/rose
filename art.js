@@ -288,16 +288,17 @@
   S.CW = 124; S.RH = 143; S.X0 = 9; S.MINH = 470;
   S.cellXY = (cell, y0) => [S.X0 + (cell % 3) * S.CW + 1, y0 + Math.floor(cell / 3) * S.RH + 1];
   S.shopSvg = function (st, H, edit) {
+    if (S.useSkin) S.useSkin(st.skin || 0);
     const extra = H - S.MINH, y0 = Math.round(38 + extra * 0.42), yb = y0 + 3 * S.RH;
     let o = R(0, 0, 390, H, 0, '#fde3ea'); const real = ph('wall') && ph('street') && ph('hall');
-    if (real) o += `<image href="${S.src('street')}" x="0" y="0" width="390" height="${H}" preserveAspectRatio="xMidYMax slice"/>`; else {
+    if (real) o += `<image href="${S.src(S.skArt('st_', 'street'))}" x="0" y="0" width="390" height="${H}" preserveAspectRatio="xMidYMax slice"/>`; else {
     // 天空、花園
     o += R(0, 0, 390, y0 + 20, 0, '#e6e9ee') + [[60, y0 - 62, 1], [300, y0 - 88, 0.8], [190, y0 - 120, 0.6]].map((c) => G(`translate(${c[0]} ${c[1]}) scale(${c[2]})`, E(0, 0, 26, 12, '#fff') + E(16, -8, 16, 13, '#fff') + E(-14, -5, 13, 10, '#fff'))).join('');
     o += R(0, yb - 10, 390, H - yb + 10, 0, '#c9d2bf') + P(`M150 ${yb}H240L262 ${H}H128Z`, '#e9dccd', '#cbb39d', 1.4);
     if (extra > 40) for (let i = 0; i < 9; i++) o += i === 4 ? '' : flower(22 + i * 43, yb + 20 + (i % 3) * 12, 8, ['#d9a0a8', '#fff', '#c0acc6'][i % 3]);
     }
     // 樓層
-    if (real) o += `<rect x="-4" y="${yb - 8}" width="398" height="22" fill="url(#topsh)"/>` + S.ph.use(S.ph.hall(st.wall[0], st.floor[0]), 0, y0, 390, yb + 3 - y0) + R(-2, yb + 2, 394, 6, 0, '#f3e8dc', '#cdb594', 0.8) + S.bloomWall(y0) + `<rect x="0" y="${yb + 8}" width="390" height="9" fill="url(#topsh)"/><rect x="0" y="${y0}" width="390" height="16" fill="url(#topsh)"/>`;
+    if (real) o += `<rect x="-4" y="${yb - 8}" width="398" height="22" fill="url(#topsh)"/>` + S.ph.use(S.hallOf(st), 0, y0, 390, yb + 3 - y0) + R(-2, yb + 2, 394, 6, 0, '#f3e8dc', '#cdb594', 0.8) + S.bloomWall(y0) + `<rect x="0" y="${yb + 8}" width="390" height="9" fill="url(#topsh)"/><rect x="0" y="${y0}" width="390" height="16" fill="url(#topsh)"/>`;
     else for (let r = 0; r < 3; r++) {
       const y = y0 + r * S.RH, w = S.WALLS[st.wall[r]], fl = S.FLOORS[st.floor[r]].c;
       o += R(4, y, 382, S.RH, 0, S.fab(w.f, w.c)) + R(4, y, 382, S.RH, 0, '#fffaf588') + R(4, y + 84, 382, 34, 0, '#fffaf5aa') + P(`M4 ${y + 84}H386`, 0, '#fff', 3) + [0, 1, 2, 3, 4, 5].map((i) => R(12 + i * 62, y + 90, 54, 22, 2, 'none', '#ffffff', 1.6)).join('') + R(4, y + 118, 382, 25, 0, fl) + P(`M4 ${y + 118}H386`, 0, dk(fl, 0.2), 1.6) + P(`M4 ${y + 142}H386`, 0, '#fff', 4) + P(`M60 ${y + 119}L46 ${y + 140}M130 ${y + 119}L124 ${y + 140}M195 ${y + 119}V${y + 140}M260 ${y + 119}L266 ${y + 140}M330 ${y + 119}L344 ${y + 140}`, 0, dk(fl, 0.16), 0.8);
@@ -305,7 +306,7 @@
     if (!real) o += P(`M4 ${y0}V${yb}M386 ${y0}V${yb}`, 0, '#fff', 7) + P(`M1 ${y0}V${yb}M389 ${y0}V${yb}`, 0, '#c9a0a5', 1.6);
     if (ph('awning')) {
 // 招牌維持原比例，布棚看上方剩多少空間伸縮，矮螢幕也看得到完整招牌
-      const q = S.ph.dyed('awning', 'rose'), k = 402 / q.w, cut = Math.round(q.h * 0.46), up = cut * k, room = y0 + 9 - 3, sg = Math.min(1, room / (up + 22)), hu = up * sg, hd = Math.min((q.h - cut) * k, room - hu), yt = y0 + 9 - hd - hu, part = (y, h, t, n) => `<svg x="-6" y="${y.toFixed(1)}" width="402" height="${h.toFixed(1)}" viewBox="0 ${t} ${q.w} ${n}" preserveAspectRatio="none">${S.ph.use(q, 0, 0, q.w, q.h)}</svg>`;
+      const aw = S.skinNow().awn, q = aw[0] === '#' ? S.ph.dyedHex('awning', aw) : S.ph.dyed('awning', aw), k = 402 / q.w, cut = Math.round(q.h * 0.46), up = cut * k, room = y0 + 9 - 3, sg = Math.min(1, room / (up + 22)), hu = up * sg, hd = Math.min((q.h - cut) * k, room - hu), yt = y0 + 9 - hd - hu, part = (y, h, t, n) => `<svg x="-6" y="${y.toFixed(1)}" width="402" height="${h.toFixed(1)}" viewBox="0 ${t} ${q.w} ${n}" preserveAspectRatio="none">${S.ph.use(q, 0, 0, q.w, q.h)}</svg>`;
       o += part(yt + hu, hd, cut, q.h - cut) + part(yt, hu + 0.4, 0, cut) + `<text x="195" y="${(yt + hu * 0.5 + 5).toFixed(1)}" font-family="Noto Serif TC,Songti TC,serif" font-size="14.5" text-anchor="middle" fill="#7f3f50" letter-spacing="1">${S.esc(st.name)}</text>`;
     } else {
     // 屋簷和招牌

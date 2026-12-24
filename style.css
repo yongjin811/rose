@@ -6,7 +6,7 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--deep);outline-offset:1px}
 svg{display:block}
 #app{max-width:460px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
-.boot{margin:auto;text-align:center;font-family:"Noto Serif TC","Songti TC",serif;letter-spacing:.1em}.boot i{display:block;width:160px;height:4px;border-radius:2px;margin-top:10px;background:linear-gradient(90deg,var(--deep) var(--w,0%),#e6cfcc var(--w,0%))}
+.boot{margin:auto;text-align:center;font-family:"Noto Serif TC","Songti TC",serif;letter-spacing:.1em}.boot img{display:block;width:96px;height:96px;border-radius:24px;margin:0 auto 22px;box-shadow:0 10px 24px #6b3a4633;background:#ecd5d3}.boot i{display:block;width:180px;height:4px;border-radius:2px;margin:16px auto 0;background:linear-gradient(90deg,var(--deep) var(--w,0%),#e6cfcc var(--w,0%))}
 .top{flex:none;height:42px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#ecd5d3;white-space:nowrap}
 .top b{font-weight:400;font-size:17px}.top .lv{background:var(--deep);color:#fff;border-radius:10px;padding:1px 8px;font-size:14px}
 .bar{flex:1;height:10px;border-radius:5px;background:#fff;overflow:hidden}.bar i{display:block;height:100%;background:var(--deep);border-radius:5px;transition:width .4s}

@@ -176,3 +176,4 @@ window.S.ATLAS = {"d_lamb":["doll_lamb.webp",2,2,697,944],
 "veil":["v_accs2.webp",2,442,562,436],
 "choker":["v_accs2.webp",568,442,210,97],
 "minihat":["v_accs2.webp",1134,442,239,174]};
+window.S.AV = {"awning.webp":"0e7def91","bottles.webp":"45108765","boudoir.webp":"dc202712","caps.webp":"f28b77f5","deco.webp":"0dea5877","doll_lamb.webp":"a35f8041","doll_panda.webp":"ee248fc3","doll_squirrel.webp":"dd53b2e0","door.webp":"a6cb7140","env.webp":"b2a53446","furn1.webp":"f6ef56ee","furn2.webp":"ab7238bb","gift1.webp":"b51fd462","guests1.webp":"09131aad","mats.webp":"2bae4f6b","salon.webp":"27182457","speaker.webp":"2a78f77a","street.webp":"9517b5d2","v_accs1.webp":"9dee1923","v_accs2.webp":"d8261c26","v_bottoms.webp":"c3e5dc73","v_dresses.webp":"0291419c","v_hats.webp":"2bb6f368","v_outers.webp":"9715a0f6","v_tops.webp":"37faed86","w_bottoms.webp":"178c24cb","w_dresses.webp":"4ee9ac27","w_outers.webp":"eb89f713","w_tops.webp":"435d6930","wall.webp":"d473b4f6"};

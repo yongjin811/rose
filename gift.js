@@ -5,6 +5,15 @@
   let ev = null; window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ev = e; if (S.onInstall) S.onInstall(); });
   S.canInstall = () => !!ev; S.install = () => { if (ev) { ev.prompt(); ev = null; } };
   if (own && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // 第一次打開就把整間店存進手機，之後打開不用等
+  S.keepAll = async () => {
+    if (!own || !navigator.serviceWorker || !window.caches) return;
+    try {
+      await navigator.serviceWorker.ready; const c = await caches.open('shop-v1'), root = new URL('./', location.href.split(/[?#]/)[0]).href;
+      const l = [root, ...[...document.querySelectorAll('script[src]')].map((e) => e.src), ...[...document.querySelectorAll('link[rel=stylesheet],link[rel=manifest],link[rel=apple-touch-icon]')].map((e) => e.href).filter((h) => h.startsWith(root)), ...S.artUrls().map((u) => new URL(u, root).href)];
+      for (const u of l) if (!(await c.match(u))) await c.add(u).catch(() => {});
+    } catch (e) { /* 存不進去也能玩 */ }
+  };
   if (app && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   S.needGuide = () => test || (own && ios && !app);
   // 掃卡片進來（網址有 ?g）：先拆信，再請她回桌面點小羊

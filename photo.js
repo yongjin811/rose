@@ -6,14 +6,25 @@
   S.ART = BASE;
   const defs = () => document.getElementById('fabs');
   S.has = (n) => !!(S.ATLAS && S.ATLAS[n] && IMG[S.ATLAS[n][0]]);
-  S.src = (n) => BASE + S.ATLAS[n][0];
+  const url = (f) => BASE + f + (S.AV && S.AV[f] ? '?v=' + S.AV[f] : ''); // 有版本號的檔案存進手機後就不用再下載
+  S.src = (n) => url(S.ATLAS[n][0]);
+  // 圖沒到齊不開門；斷線會自己重試。等超過 60 秒才先開門，晚到的圖再補上
   S.loadArt = function (step) {
-    const fs = [...new Set(Object.values(S.ATLAS || {}).map((a) => a[0]))]; let n = 0;
-    return Promise.all(fs.map((f) => new Promise((ok) => {
-      const im = new Image(), end = (good) => { if (good) IMG[f] = im; if (im.done) return; im.done = true; n++; if (step) step(n / fs.length); ok(); };
-      im.onload = () => end(true); im.onerror = () => end(false); im.src = BASE + f; setTimeout(() => end(false), 12000); // 網路卡住也要能開門
-    })));
+    const fs = [...new Set(Object.values(S.ATLAS || {}).map((a) => a[0]))]; let n = 0, open = false;
+    return new Promise((go) => {
+      const ready = () => { if (!open) { open = true; go(); } };
+      if (!fs.length) ready();
+      fs.forEach((f) => {
+        const get = (k) => {
+          const im = new Image();
+          im.onload = () => { IMG[f] = im; n++; if (step) step(n / fs.length); if (n === fs.length && !open) ready(); else if (open && S.onArt) S.onArt(); };
+          im.onerror = () => { if (k < 6) setTimeout(() => get(k + 1), 600 * k); }; im.src = url(f);
+        }; get(1);
+      });
+      setTimeout(ready, 60000);
+    });
   };
+  S.artUrls = () => [...new Set(Object.values(S.ATLAS).map((a) => url(a[0])))];
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   function cut(n) { const [f, x, y, w, h] = S.ATLAS[n], c = cv(w, h); c.getContext('2d', { willReadFrequently: true }).drawImage(IMG[f], x, y, w, h, 0, 0, w, h); return c; }
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -56,7 +67,7 @@
     } else made.delete(id);
     made.set(id, q); return q;
   }
-  const plain = (n) => reg('p-' + n, () => { const [f, x, y, w, h] = S.ATLAS[n], m = IMG[f]; return { w, h, svg: `<symbol id="p-${n}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><image href="${BASE + f}" width="${m.naturalWidth}" height="${m.naturalHeight}"/></symbol>` }; });
+  const plain = (n) => reg('p-' + n, () => { const [f, x, y, w, h] = S.ATLAS[n], m = IMG[f]; return { w, h, svg: `<symbol id="p-${n}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><image href="${url(f)}" width="${m.naturalWidth}" height="${m.naturalHeight}"/></symbol>` }; });
   const wrap = (c) => ({ w: c.width, h: c.height, c });
   const dyed = (n, col, fab, px) => reg(`p-${n}-${fab || 'plain'}-${col}`, () => wrap(tint(n, S.color(col).hex, fab, col, px)));
   const dyedHex = (n, hex) => reg(`p-${n}-${hex.slice(1)}`, () => wrap(tint(n, hex)));

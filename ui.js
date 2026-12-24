@@ -585,7 +585,8 @@
     cloud = r.cloud; failCloud = r.fail; const fresh = !r.st; st = r.st || S.newGame(); fix();
     const aw = !fresh && st.phase === 'prep' ? S.away(st, Date.now() - (st.at || Date.now())) : 0;
     S.ui = { tick, get st() { return st; }, set st(v) { st = v; }, U, A, render, get C() { return C; }, get guests() { return guests; } };
-    save(); render(); requestAnimationFrame(frame);
+    save(); render(); requestAnimationFrame(frame); if (S.keepAll) S.keepAll();
+    let late = 0; S.onArt = () => { clearTimeout(late); late = setTimeout(() => { if (!drag) render(); }, 400); };
     begin = () => { if (fresh) layer.innerHTML = S.doorHtml(); else if (aw > 0) box(`<h2>歡迎回來</h2><p>你不在時，店員幫忙顧店，賺了 ${money(aw)}。</p><div class="foot"><button class="pill p" data-a="shut2">謝謝大家</button></div>`); else if (!S.NOSAVE) paperOnce(); };
     if (S.needGuide()) layer.innerHTML = S.entryHtml(); else begin();
   });

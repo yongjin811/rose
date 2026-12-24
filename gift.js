@@ -11,7 +11,7 @@
     try {
       await navigator.serviceWorker.ready; const c = await caches.open('shop-v1'), root = new URL('./', location.href.split(/[?#]/)[0]).href;
       const l = [root, ...[...document.querySelectorAll('script[src]')].map((e) => e.src), ...[...document.querySelectorAll('link[rel=stylesheet],link[rel=manifest],link[rel=apple-touch-icon]')].map((e) => e.href).filter((h) => h.startsWith(root)), ...S.artUrls().map((u) => new URL(u, root).href)];
-      for (const u of l) if (!(await c.match(u))) await c.add(u).catch(() => {});
+      await Promise.all(l.map(async (u) => { for (let i = 0; i < 3 && !(await c.match(u)); i++) await c.add(u).catch(() => {}); }));
     } catch (e) { /* 存不進去也能玩 */ }
   };
   if (app && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

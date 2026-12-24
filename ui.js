@@ -674,7 +674,7 @@
     speed() { st.speed = st.speed === 1 ? 2 : st.speed === 2 ? 4 : 1; render(); },
     skip() { guests.forEach((g) => g.q.forEach((a) => a.visit && S.visit(st, g, a.visit.pid, rnd))); guests = []; while (st.today.left > 0) { st.today.left--; st.today.guests++; const g = S.newGuest(rnd); S.wish(st, g, rnd).forEach((w) => S.visit(st, g, w.pid, rnd)); } closeShop(); },
     orders: ordersBox, oskip(v) { st.orders.splice(v, 1); ordersBox(); }, odo(v) { const [i, p] = v.split(':'); const n = S.deliver(st, +i, +p); snd('sale'); save(); refreshTop(); ordersBox(); toast('委託完成，收到 ' + money(n)); },
-    notes: notesBox, set: setBox, help: helpBox, gift() { if (st.gift) return; U.gt = 0; giftBox(); snd('door'); }, gtap: giftTap, gdone() { musicStop(); setTimeout(tune, 700); st.gift = 1; st.deco.speaker = 1; save(true); shut(); render(); toast('音響收進倉庫了，可以擺進店裡'); },
+    notes: notesBox, set: setBox, help: helpBox, gift() { if (st.gift) return; U.gt = 0; U.gm = 0; giftBox(); snd('door'); }, gtap: giftTap, gmsg: giftMsg, gdone() { if (U.gm < 2) return giftMsg(); musicStop(); setTimeout(tune, 700); st.gift = 1; st.deco.speaker = 1; save(true); shut(); render(); toast('音響收進倉庫了，可以擺進店裡'); },
     ghide() { name(); st.gift = 0; delete st.deco.speaker; st.mods.forEach((m) => (m.items = m.items.filter((i) => i.id !== 'speaker'))); save(true); shut(); U.scr = 'shop'; render(); toast('禮物重新藏好了'); }, snd() { name(); st.sound = !st.sound; save(); setBox(); }, mus() { name(); st.music = !st.music; save(); tune(); setBox(); }, setok() { name(); save(true); shut(); render(); },
     bcopy() { const c = S.encode(st), t = $('#bk'); t.value = c; t.select(); (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => toast('已複製備份碼'), () => toast('請長按框內文字，全選後複製')); },
     bload() { const s = S.decode($('#bk').value); if (!s) return toast('備份碼不對，請整段貼上'); U.imp = s; ask(`換成第 ${+s.day || 1} 天的進度？現在的進度會被取代`, '換過去', 'bload2'); }, bload2() { B = floFresh(); st = U.imp; guests = []; fix(); save(true); A.go('shop'); toast('進度載入完成'); },
@@ -685,11 +685,19 @@
   function giftBox() {
     const n = U.gt, open = n >= 3; let c = '';
     if (open) for (let i = 0; i < 34; i++) c += `<i class="cf" style="left:${(rnd() * 100).toFixed(1)}%;background:${['#f3dba6', '#e6b3b8', '#fffaf0', '#b9697a', '#c0acc6'][i % 5]};animation-delay:${(rnd() * 1.6).toFixed(2)}s;animation-duration:${(2.6 + rnd() * 2.2).toFixed(2)}s;border-radius:${i % 3 ? 2 : 8}px"></i>`;
-    layer.innerHTML = `<div class="gift ${open ? 'open' : 's' + n}" role="dialog" ${open ? '' : 'data-a="gtap"'}>${open ? '<div class="rays"></div>' + c : ''}<h2>${GT[n]}</h2>
+    layer.innerHTML = `<div class="gift ${open ? 'open' : 's' + n}" role="dialog" data-a="${open ? 'gmsg' : 'gtap'}">${open ? '<div class="rays"></div>' + c : ''}<h2>${GT[n]}</h2>
       <div class="gw">${open ? `<img class="spk" src="${S.src('o_speaker')}" alt="奶油白色的復古音響">` : ''}<svg class="gx" viewBox="-70 -130 140 136" aria-hidden="true"><g class="gb">${S.giftBox('body')}</g><g class="gl">${S.giftBox('lid')}</g></svg></div>
       ${open ? '<div class="eq">' + '<i></i>'.repeat(9) + '</div><p>以後的每個早晨，都有音樂。</p><button class="pill p" data-a="gdone">收下禮物</button>' : `<p>${['輕輕點一下盒子', '再搖一次', '最後一下，打開它'][n]}</p>`}</div>`;
   }
-  function giftTap() { tune(); if (U.gt >= 3) return; U.gt++; snd(U.gt < 3 ? 'drop' : 'up'); giftBox(); if (U.gt === 3) setTimeout(musicPlay, 900); }
+  function giftTap() { tune(); if (U.gt >= 3) return; U.gt++; snd(U.gt < 3 ? 'drop' : 'up'); giftBox(); if (U.gt === 3) { U.gmt = Date.now() + 1600; setTimeout(musicPlay, 900); setTimeout(() => { if (!U.gm) giftMsg(); }, 3200); } }
+  // 音響出現後的小玩笑：先跳一則刷卡通知，再按一次跳轉帳通知（沒有任何銀行名稱、標誌、卡號）
+  const GM = [['刷卡通知', '您已刷卡 9,800 元', '，點擊查看消費明細', 'M3 7.5Q3 5 5.5 5H22.5Q25 5 25 7.5V20.5Q25 23 22.5 23H5.5Q3 23 3 20.5ZM3 10.5H25M7 18.5H13'], ['轉帳通知', '已轉帳 50,000 元', '', 'M4 10H23L18 5M24 18H5L10 23']];
+  function giftMsg() {
+    const g = $('.gift.open'); if (!g || U.gm >= 2 || Date.now() < U.gmt) return; U.gmt = Date.now() + 450;
+    const [t, b, tail, d] = GM[U.gm++], n = new Date(), z = (v) => String(v).padStart(2, '0'), old = $('.ntf', g); if (old) old.classList.add('back');
+    g.insertAdjacentHTML('beforeend', `<div class="ntf" role="status"><i><svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></i><div><b>${t}<small>現在</small></b><span>${b}</span><span>${n.getFullYear()}/${z(n.getMonth() + 1)}/${z(n.getDate())} ${z(n.getHours())}:${z(n.getMinutes())}${tail}</span></div></div>`);
+    snd('ntf');
+  }
   // 拆開後的小曲子（自己寫的旋律，程式即時演奏）
   let mus = null;
   function musicPlay() {

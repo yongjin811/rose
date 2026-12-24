@@ -297,7 +297,7 @@
     if (extra > 40) for (let i = 0; i < 9; i++) o += i === 4 ? '' : flower(22 + i * 43, yb + 20 + (i % 3) * 12, 8, ['#d9a0a8', '#fff', '#c0acc6'][i % 3]);
     }
     // 樓層
-    if (real) o += `<rect x="-4" y="${yb - 8}" width="398" height="22" fill="url(#topsh)"/>` + S.ph.use(S.ph.hall(st.wall[0], st.floor[0]), 0, y0, 390, yb + 3 - y0) + R(-2, yb + 2, 394, 6, 0, '#f3e8dc', '#cdb594', 0.8) + S.bloomWall(y0) + (ph('rug') ? S.ph.use(S.ph.plain('rug'), 30, y0 + 246, 330, 118) : '') + `<rect x="0" y="${yb + 8}" width="390" height="9" fill="url(#topsh)"/><rect x="0" y="${y0}" width="390" height="16" fill="url(#topsh)"/>`;
+    if (real) o += `<rect x="-4" y="${yb - 8}" width="398" height="22" fill="url(#topsh)"/>` + S.ph.use(S.ph.hall(st.wall[0], st.floor[0]), 0, y0, 390, yb + 3 - y0) + R(-2, yb + 2, 394, 6, 0, '#f3e8dc', '#cdb594', 0.8) + S.bloomWall(y0) + `<rect x="0" y="${yb + 8}" width="390" height="9" fill="url(#topsh)"/><rect x="0" y="${y0}" width="390" height="16" fill="url(#topsh)"/>`;
     else for (let r = 0; r < 3; r++) {
       const y = y0 + r * S.RH, w = S.WALLS[st.wall[r]], fl = S.FLOORS[st.floor[r]].c;
       o += R(4, y, 382, S.RH, 0, S.fab(w.f, w.c)) + R(4, y, 382, S.RH, 0, '#fffaf588') + R(4, y + 84, 382, 34, 0, '#fffaf5aa') + P(`M4 ${y + 84}H386`, 0, '#fff', 3) + [0, 1, 2, 3, 4, 5].map((i) => R(12 + i * 62, y + 90, 54, 22, 2, 'none', '#ffffff', 1.6)).join('') + R(4, y + 118, 382, 25, 0, fl) + P(`M4 ${y + 118}H386`, 0, dk(fl, 0.2), 1.6) + P(`M4 ${y + 142}H386`, 0, '#fff', 4) + P(`M60 ${y + 119}L46 ${y + 140}M130 ${y + 119}L124 ${y + 140}M195 ${y + 119}V${y + 140}M260 ${y + 119}L266 ${y + 140}M330 ${y + 119}L344 ${y + 140}`, 0, dk(fl, 0.16), 0.8);
@@ -314,8 +314,8 @@
     o += a + R(95, y0 - 38 + 1, 200, 27, 4, '#fffaf4', '#c9a15f', 2) + `<text x="195" y="${y0 - 18}" font-family="Noto Serif TC,Songti TC,serif" font-size="15" text-anchor="middle" fill="#7f3f50" letter-spacing="1">${S.esc(st.name)}</text>`;
     }
     if (edit) for (let c = 0; c < 9; c++) { const [x, y] = S.cellXY(c, y0); o += `<rect class="cell" data-c="${c}" x="${x}" y="${y}" width="122" height="139" rx="8"/>`; }
-    // 由裡到外一排一排畫，每排後面留一層給走動的人（ag），才會有前後
-    for (let r = 0; r < 3; r++) o += (real && !edit ? [0, 1, 2].map((c) => (S.at(st, r * 3 + c) ? '' : S.bloomCell(r * 3 + c, ...S.cellXY(r * 3 + c, y0)))).join('') : '') + st.mods.filter((m) => m.cell != null && Math.floor(m.cell / 3) === r).map((m) => { const [x, y] = S.cellXY(m.cell, y0); return `<g class="mod" data-m="${m.id}" role="button" tabindex="0" aria-label="${S.MODS[m.t].name}" transform="translate(${x} ${y})"><rect width="${S.MODS[m.t].w === 2 ? 246 : 122}" height="140" fill="transparent"/>${S.modSvg(st, m)}</g>`; }).join('') + `<g class="ag" data-r="${r}"></g>`;
+    // 櫃子、地毯、落地花由裡到外畫（room.js）
+    o += S.roomSvg(st, y0, edit);
     if (real) o += S.bloomFront(yb, H);
     // 藏在右邊門框後面的小禮物：露出一半，偶爾晃一下
     if (!edit && !st.gift && st.phase !== 'open') { const x = 371, y = y0 + 3 * S.RH - 2; o += `<g data-a="gift" role="button" aria-label="奇怪的小盒子" style="cursor:pointer"><g transform="translate(${x} ${y}) scale(.3)"><g class="peek">${S.giftBox()}</g></g><rect x="${x - 30}" y="${y - 40}" width="50" height="46" fill="transparent"/></g>` ; }

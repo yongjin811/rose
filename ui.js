@@ -57,7 +57,7 @@
     const sc = $('.scene'); if (!sc) return;
     const H = Math.max(S.MINH, Math.round((390 * sc.clientHeight) / sc.clientWidth)), r = S.shopSvg(st, H, U.edit); y0 = r.y0;
     sc.innerHTML = `<svg viewBox="0 0 390 ${H}">${r.svg}<g id="gs"></g></svg><i class="dusk"></i>${U.edit || calm || !(S.has && S.has('garland')) ? '' : petals}`;
-    if (U.sel) { const m = $(`.mod[data-m="${U.sel}"]`); if (m) m.classList.add('sel'); }
+    drawSel();
     guests.concat(crew).forEach((g) => (g.el = null)); live();
   }
   // 店裡偶爾飄下幾片花瓣
@@ -70,18 +70,64 @@
 
   // ── 佈置 ──
   function editBar() {
-    const m = U.sel && S.by(st.mods, U.sel), t = U.etab;
+    const m = U.sel && thing(U.sel), t = m ? 'col' : U.etab === 'col' ? 'mod' : U.etab;
     let row = '';
     if (t === 'mod') row = st.mods.filter((x) => x.cell == null).map((x) => chip('put', x.id, S.modIcon(x.t, x.c), S.MODS[x.t].name, { sub: '倉庫' })).join('') + Object.keys(S.MODS).map((k) => { const d = S.MODS[k]; return d.only && st.mods.some((x) => x.t === k) ? '' : chip('buy', k, S.modIcon(k), d.name, { sub: st.lv < d.lv ? 'Lv ' + d.lv : money(d.price), off: st.lv < d.lv || st.money < d.price }); }).join('');
     else if (t === 'wall' || t === 'floor') row = (t === 'wall' ? S.WALLS.map((w) => chip('wall', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${S.fab(w.f, w.c)}"/></svg>`, S.color(w.c).name, { on: st.wall[0] === w.id, sub: st.ownW.includes(w.id) || !w.price ? '已有' : money(w.price) })) : S.FLOORS.map((w) => chip('floor', w.id, `<svg viewBox="0 0 60 30"><rect width="60" height="30" rx="4" fill="${w.c}"/><path d="M0 15H60M20 0V15M42 15V30" stroke="#0002" fill="none"/></svg>`, w.name, { on: st.floor[0] === w.id, sub: st.ownF.includes(w.id) || !w.price ? '已有' : money(w.price) }))).join('');
+    else if (t === 'prop') row = S.PROPS.filter((p) => S.propLeft(st, p.id) > 0).map((p) => chip('pput', p.id, S.propIcon(p.id), p.name, { sub: '倉庫 ' + S.propLeft(st, p.id) })).join('') + S.PROPS.map((p) => chip('pbuy', p.id, S.propIcon(p.id), p.name, { sub: st.lv < p.lv ? 'Lv ' + p.lv : money(p.price), off: st.lv < p.lv || st.money < p.price })).join('');
+    else if (m && m.x != null) row = `<button class="chip" data-a="store">收進<br>倉庫</button><button class="chip" data-a="pflip">左右<br>翻面</button><p style="margin:auto;font-size:14px">拖曳移動，雙指縮放</p>`;
     else row = m ? `<button class="chip" data-a="store">收進<br>倉庫</button>` + S.COLORS.map((c) => `<button class="sw ${m.c === c.id ? 'on' : ''}" data-a="mcol" data-v="${c.id}" aria-label="${c.name}" style="background:${c.hex}"></button>`).join('') : '<p style="margin:auto">先點一個櫃子，就能換顏色</p>';
     const tb = (k, n) => `<button data-a="etab" data-v="${k}" class="${t === k ? 'on' : ''}">${n}</button>`;
-    return `<div class="ebar"><div class="tabs">${tb('mod', '櫃子')}${tb('wall', '牆面')}${tb('floor', '地板')}${tb('col', '換色')}<button data-a="undo" ${U.undo.length ? '' : 'disabled style="opacity:.4"'}>復原</button><button class="on" data-a="done">完成</button></div><div class="row" data-k="e${t}">${row}</div></div>`;
+    return `<div class="ebar"><div class="tabs">${tb('mod', '櫃子')}${tb('prop', '花飾')}${tb('wall', '牆面')}${tb('floor', '地板')}<button data-a="undo" ${U.undo.length ? '' : 'disabled style="opacity:.4"'}>復原</button><button class="on" data-a="done">完成</button></div><div class="row" data-k="e${t}">${row}</div></div>`;
   }
-  const snap = () => { U.undo.push(JSON.stringify([st.mods.map((m) => [m.id, m.cell, m.c]), st.wall, st.floor])); if (U.undo.length > 30) U.undo.shift(); };
+  const snap = () => { U.undo.push(JSON.stringify([st.mods.map((m) => [m.id, m.cell, m.c, m.px, m.py, m.z]), st.wall, st.floor, st.props])); if (U.undo.length > 30) U.undo.shift(); };
   function pt(svg, e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; }
-  const spots = () => Object.fromEntries(st.mods.filter((m) => m.cell != null).map((m) => [m.id, S.cellXY(m.cell, y0)]));
-  function glide(from) { if (calm) return; st.mods.forEach((m) => { const a = from[m.id], g = m.cell != null && $(`.mod[data-m="${m.id}"]`); if (!g || !g.animate) return; const b = S.cellXY(m.cell, y0), T2 = (p, k = '') => `translate(${p[0]}px,${p[1]}px)${k}`; if (!a) g.animate([{ opacity: 0, transform: T2([b[0], b[1] - 14]) }, { opacity: 1, transform: T2(b) }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' }); else if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 1) g.animate([{ transform: T2(a) }, { transform: T2(b) }], { duration: 320, easing: 'cubic-bezier(.25,1.15,.4,1)' }); }); }
+  const thing = (id) => S.by(st.mods, id) || S.by(st.props, id), elOf = (o) => $(o.x != null ? `.prop[data-p="${o.id}"]` : `.mod[data-m="${o.id}"]`);
+  const placed = () => st.mods.filter((m) => m.cell != null).concat(st.props), spots = () => Object.fromEntries(placed().map((o) => [o.id, S.roomCss(o, y0)]));
+  const stash = (o) => { if (o.x != null) st.props = st.props.filter((p) => p !== o); else S.store(o); };
+  function glide(from) { if (calm) return; placed().forEach((o) => { const a = from[o.id], g = elOf(o), b = S.roomCss(o, y0); if (!g || !g.animate || a === b) return; if (!a) g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); else g.animate([{ transform: a }, { transform: b }], { duration: 320, easing: 'cubic-bezier(.25,1.15,.4,1)' }); }); }
+  // 依站的位置決定前後：插在第一個站得比較前面的東西之前
+  function depth(el, b) { const r = $('#room'); let n = r.firstElementChild; while (n && (n === el || +n.dataset.b <= b)) n = n.nextElementSibling; el.dataset.b = b; if (el.parentNode !== r || el.nextElementSibling !== n) r.insertBefore(el, n); }
+  function drawSel(o = U.edit && U.sel && thing(U.sel)) {
+    const g = $('#gs'); if (!g) return; if (!o || (o.x == null && o.cell == null)) { g.innerHTML = ''; return; }
+    const [x, y, z] = S.spot(o), [w, h] = o.x != null ? S.propSize(o.t) : [S.modW(o), 140], l = x - (w * z) / 2, t = y0 + y - h * z, hx = S.clamp(l + w * z, 14, 376);
+    g.innerHTML = `<rect x="${l}" y="${t}" width="${w * z}" height="${h * z}" rx="8" fill="none" stroke="#9c4a5e" stroke-width="1.6" stroke-dasharray="5 4" pointer-events="none"/><g class="rh" style="cursor:nwse-resize"><circle cx="${hx}" cy="${t}" r="20" fill="transparent"/><circle cx="${hx}" cy="${t}" r="7.5" fill="#9c4a5e" stroke="#fff" stroke-width="2"/></g>`;
+  }
+  // ── 佈置：直接在店面上拖曳、縮放 ──
+  function roomDown(e) {
+    const svg = $('.scene svg'); if (!svg || !e.target.closest('.scene')) return; if (e.isPrimary) fing.clear();
+    fing.set(e.pointerId, { x: e.clientX, y: e.clientY }); hold(svg, e);
+    if (fing.size === 2) { const o = drag && drag.ro ? drag.ro : U.sel && thing(U.sel); if (!o) return; snap(); if (drag && drag.at) S.setSpot(o, ...drag.at); if (drag && drag.g) drag.g.classList.remove('drag'); $('.scene').classList.remove('dragging'); U.sel = o.id; drag = { ro: o, pinch: 1, d0: gap(), s0: S.spot(o)[2] }; return; }
+    if (fing.size > 1) return;
+    const p = pt(svg, e), s = U.sel && thing(U.sel);
+    if (s && e.target.closest('.rh')) { snap(); const c = S.spot(s); drag = { ro: s, size: 1, svg, c: [c[0], y0 + c[1]], d0: Math.max(10, Math.hypot(p[0] - c[0], p[1] - y0 - c[1])), s0: c[2] }; return; }
+    const g = e.target.closest('.mod,.prop'); if (!g) { if (U.sel) { U.sel = null; render(); } return; }
+    const o = thing(+(g.dataset.m || g.dataset.p)), c = S.spot(o); drag = { ro: o, g, svg, dx: p[0] - c[0], dy: p[1] - c[1], sx: e.clientX, sy: e.clientY, on: false };
+  }
+  function roomMove(e) {
+    const o = drag.ro; if (drag.pinch || drag.size) {
+      if (drag.pinch) { if (fing.size !== 2) return; S.setSize(o, (drag.s0 * gap()) / drag.d0); } else { const p = pt(drag.svg, e); S.setSize(o, (drag.s0 * Math.hypot(p[0] - drag.c[0], p[1] - drag.c[1])) / drag.d0); }
+      elOf(o).setAttribute('transform', S.roomTf(o, y0)); drawSel(o); return;
+    }
+    if (!drag.on) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 7) return; drag.on = true; drag.g.classList.add('drag'); $('.scene').classList.add('dragging'); }
+    const p = pt(drag.svg, e), t = { ...o }; S.setSpot(t, p[0] - drag.dx, p[1] - drag.dy); const c = S.spot(t); drag.at = [c[0], c[1]]; drag.css = S.roomCss(t, y0);
+    drag.g.setAttribute('transform', S.roomTf(t, y0)); if (o.t !== 'rug') depth(drag.g, c[1]); drawSel(t);
+    $('.ebar').classList.toggle('take', e.clientY > $('.ebar').getBoundingClientRect().top);
+    if (o.x == null) { const q = S.dropPlan(st, o, c[0], c[1]), on = q.cell != null ? S.cellsOf(q.cell, S.MODS[o.t].w) : q.o && q.o.px == null ? S.cellsOf(q.o.cell, S.MODS[q.o.t].w) : []; app.querySelectorAll('.cell').forEach((k) => k.classList.toggle('ok', on.includes(+k.dataset.c))); }
+  }
+  let tapO = 0;
+  function roomEnd(e, d) {
+    const o = d.ro; if (d.pinch || d.size) { snd('soft'); save(); render(); return; }
+    if (!d.on) {
+      const now = Date.now(), dbl = tapO === o.id && now - tapT < 350; tapO = o.id; tapT = now;
+      if (dbl && o.x != null) { tapT = 0; U.sel = o.id; A.pflip(); return; }
+      U.sel = !d.lp && U.sel === o.id ? null : o.id; render(); return;
+    }
+    const from = spots(); from[o.id] = d.css; snap(); U.sel = o.id;
+    if (e.clientY > $('.ebar').getBoundingClientRect().top) { stash(o); U.etab = o.x != null ? 'prop' : 'mod'; U.sel = null; toast(o.x != null ? S.prop(o.t).name + '收進倉庫' : S.MODS[o.t].name + '收進倉庫，擺設會保留'); }
+    else if (o.x != null) S.setSpot(o, ...d.at); else S.dropMod(st, o, ...d.at);
+    snd('drop'); save(); render(); glide(from);
+  }
   // 放下物品：輕輕壓一下再彈回來；聲音跟材質走
   const matSnd = (o) => { if (!o) return 'drop'; if (o.k === 'p') { const p = S.prod(st, o.id); return p && p.kind === 'cloth' ? 'cloth' : p && p.type === 'sachet' ? 'cloth' : 'glass'; } return o.k === 'doll' ? 'cloth' : o.k === 'f' || ['vase', 'frame', 'mirror'].includes(o.id) ? 'glass' : 'drop'; };
   function settle() { const g = $(`.zoom .it[data-i="${U.zi}"]`), t = g && g.getAttribute('transform'); if (!g || calm || !t) return; const t0 = performance.now(), go = (n) => { if (!g.isConnected || (drag && drag.z)) return; const q = S.clamp((n - t0) / 340, 0, 1), k = Math.sin(q * Math.PI * 2.2) * (1 - q) * 0.09; g.setAttribute('transform', q < 1 ? `${t} scale(${(1 + k).toFixed(3)} ${(1 - k).toFixed(3)})` : t); if (q < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }
@@ -128,15 +174,15 @@
     if (U.scr === 'flo' && floDown(e)) return;
     const f = e.target.closest('#flask'); if (f) { drag = { flask: 1, x: e.clientX, y: e.clientY }; hold(f, e); return; }
     if (U.zoom) { if (e.target.closest('.zoom')) zoomDown(e); else { const b = e.target.closest('[data-a="zadd"]'); if (b) drag = { z: 'tray', v: b.dataset.v, sx: e.clientX, sy: e.clientY }; } return; }
-    if (U.edit) { const g = e.target.closest('.mod'); if (g) { const svg = g.ownerSVGElement, p = pt(svg, e), m = S.by(st.mods, +g.dataset.m), xy = S.cellXY(m.cell, y0); drag = { mod: m, g, svg, dx: p[0] - xy[0], dy: p[1] - xy[1], sx: e.clientX, sy: e.clientY, on: false }; hold(svg, e); } }
+    if (U.edit) roomDown(e);
   });
   let lp = 0, lpAt = null;
   app.addEventListener('pointerdown', (e) => {
     const g = e.target.closest('.scene .mod'); clearTimeout(lp); if (!g || U.edit || U.zoom || st.phase === 'open') return;
     const id = +g.dataset.m, x = e.clientX, y = e.clientY, pid = e.pointerId; lpAt = [x, y];
     lp = setTimeout(() => {
-      quiet = Date.now() + 600; A.edit(); const h = $(`.mod[data-m="${id}"]`), svg = h.ownerSVGElement, p = pt(svg, e), xy = S.cellXY(S.by(st.mods, id).cell, y0);
-      drag = { mod: S.by(st.mods, id), g: h, svg, dx: p[0] - xy[0], dy: p[1] - xy[1], sx: x, sy: y, on: false, lp: true }; h.classList.add('sel'); hold(svg, { pointerId: pid }); snd('tap');
+      quiet = Date.now() + 600; A.edit(); const h = $(`.mod[data-m="${id}"]`), svg = h.ownerSVGElement, p = pt(svg, e), o = S.by(st.mods, id), xy = S.spot(o); fing.clear(); fing.set(pid, { x, y });
+      drag = { ro: o, g: h, svg, dx: p[0] - xy[0], dy: p[1] - xy[1], sx: x, sy: y, on: false, lp: true }; drawSel(o); hold(svg, { pointerId: pid }); snd('tap');
     }, 420);
   });
   window.addEventListener('pointerup', () => clearTimeout(lp)); window.addEventListener('pointercancel', () => clearTimeout(lp));
@@ -145,34 +191,18 @@
     if (fing.has(e.pointerId)) fing.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!drag) return;
     if (drag.fl) return floMove(e);
+    if (drag.ro) return roomMove(e);
     if (drag.z) return zoomMove(e);
     if (drag.flask) { const d = Math.hypot(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; stir(d / 9); return; }
-    const p = pt(drag.svg, e);
-    if (drag.mod) {
-      if (!drag.on) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 7) return; drag.on = true; drag.g.classList.add('drag'); drag.g.parentNode.insertBefore(drag.g, $('#gs')); }
-      const x = p[0] - drag.dx, y = p[1] - drag.dy; drag.g.setAttribute('transform', `translate(${x} ${y})`);
-      const c = Math.round((x - S.X0) / S.CW), r = Math.round((y - y0) / S.RH);
-      drag.cell = c >= 0 && c < 3 && r >= 0 && r < 3 ? r * 3 + c : null;
-      const plan = drag.cell == null ? null : S.planMove(st, drag.mod.id, drag.cell), w = S.MODS[drag.mod.t].w;
-      app.querySelectorAll('.cell').forEach((q) => q.classList.toggle('ok', !!plan && S.cellsOf(plan[drag.mod.id], w).includes(+q.dataset.c)));
-    }
   });
   function endDrag(e) {
     fing.delete(e.pointerId);
     if (!drag) return; const d = drag; drag = null; if (d.fl) return floEnd(e, d);
+    if (d.ro) return roomEnd(e, d);
     if (d.z === 'swipe') { const x = e.clientX - d.sx; if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(e.clientY - d.sy) * 1.5) { quiet = Date.now(); A.znext(x < 0 ? 1 : -1); } return; }
     if (d.z === 'tray') return;
     if (d.z) { quiet = Date.now(); const it = S.by(st.mods, U.zoom).items[U.zi]; if (d.out) A.zdel(); save(); zoomDraw(); if (!d.out && d.on && it) { snd(matSnd(it)); settle(); } return; }
     if (d.flask) return;
-    if (d.mod) {
-      if (!d.on && d.lp) { U.sel = d.mod.id; U.etab = 'col'; render(); return; }
-      if (!d.on) { U.sel = U.sel === d.mod.id ? null : d.mod.id; if (U.sel && U.etab !== 'col') U.etab = 'col'; render(); return; }
-      const bar = $('.ebar').getBoundingClientRect(), from = spots(), dp = pt(d.svg, e); from[d.mod.id] = [dp[0] - d.dx, dp[1] - d.dy]; snap();
-      if (e.clientY > bar.top) { d.mod.cell = null; U.etab = 'mod'; U.sel = null; snd('drop'); toast(S.MODS[d.mod.t].name + '收進倉庫，擺設會保留'); }
-      else if (d.cell != null && S.move(st, d.mod.id, d.cell)) snd('drop');
-      else { U.undo.pop(); if (d.cell != null) toast('這裡放不下，換一格試試'); }
-      save(); render(); glide(from);
-    }
   }
   window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
 
@@ -414,7 +444,7 @@
       <p style="font-size:13px">${cloud ? '進度存在你的帳號，手機和電腦共用。' : failCloud ? '目前連不到雲端，進度先存在這台裝置。' : '進度存在這台裝置。'}</p><div class="foot"><button class="pill" data-a="reset">重新開始</button><button class="pill p" data-a="setok">完成</button></div>`);
   }
   function helpBox() {
-    box(`<h2>歡迎來到香氛衣舍</h2><div style="text-align:left;line-height:1.75"><p>這間店交給你了。</p><p><b>店面</b>：點櫃子放大，用手指拖曳、雙指縮放來擺設。長按櫃子就能搬動，跟別的櫃子互換。</p><p><b>調香、裁縫</b>：做出自己的香氛和衣服。</p><p><b>花藝</b>：買花材，把花拖進瓶裡，插好擺進店裡，客人會多一點。</p><p><b>衣櫃</b>：幫三位店員穿搭。店員穿的款式會比較好賣。</p><p><b>開店後</b>：到帳本看哪個好賣，決定多做、廣告或下架。</p></div><div class="foot"><button class="pill p" data-a="shut2">開始</button></div>`);
+    box(`<h2>歡迎來到香氛衣舍</h2><div style="text-align:left;line-height:1.75"><p>這間店交給你了。</p><p><b>店面</b>：點櫃子放大，用手指拖曳、雙指縮放來擺設。長按櫃子就能搬動，拖到哪就放哪，疊在別的櫃子上會互換。「佈置」裡還有地毯和落地花。</p><p><b>調香、裁縫</b>：做出自己的香氛和衣服。</p><p><b>花藝</b>：買花材，把花拖進瓶裡，插好擺進店裡，客人會多一點。</p><p><b>衣櫃</b>：幫三位店員穿搭。店員穿的款式會比較好賣。</p><p><b>開店後</b>：到帳本看哪個好賣，決定多做、廣告或下架。</p></div><div class="foot"><button class="pill p" data-a="shut2">開始</button></div>`);
   }
   function news() {
     if (!st.news || !st.news.length) return false;
@@ -440,7 +470,7 @@
   // ── 開店動畫 ──
   function spawn() {
     const t = st.today; t.left--; t.guests++;
-    const g = S.newGuest(rnd); g.sp = S.SPECIES[Math.floor(rnd() * S.SPECIES.length)]; g.wear = autoLook(['veil', 'bouquet', 'crown', 'slip']); g.x = 195; g.fl = 2; g.r = 2.24; g.op = 0;
+    const g = S.newGuest(rnd); g.sp = S.SPECIES[Math.floor(rnd() * S.SPECIES.length)]; g.wear = autoLook(['veil', 'bouquet', 'crown', 'slip']); g.x = 195; g.y = 460; g.op = 0;
     const wish = S.wish(st, g, rnd); g.q = [];
     wish.forEach((w) => g.q.push({ go: w }, { visit: w }));
     g.q.push({ pay: 1 }, { out: 1 }); if (!wish.length) g.q = [{ say: '還在準備嗎？' }, { out: 1 }];
@@ -451,44 +481,39 @@
     }
     guests.push(g); snd('door'); live();
   }
-  const modX = (m, pid) => { const xy = S.cellXY(m.cell, 0), it = m.items.find((i) => i.k === 'p' && i.id === pid); return [xy[0] + (it ? it.x : 61), Math.floor(m.cell / 3)]; };
-  // 走路：左右走、前後走都在同一片地板上。r＝站在第幾排（可以是小數），lay＝畫在哪一排後面；要穿過櫃子就走到它後面，再從旁邊出來
-  const blocked = (x, row) => st.mods.some((m) => { if (m.cell == null || Math.floor(m.cell / 3) !== row) return false; const l = S.cellXY(m.cell, 0)[0]; return x > l - 8 && x < l + S.MODS[m.t].w * S.CW + 4; });
-  function walk(g, x, fl, dt, v = 62) {
-    if (g.r == null) g.r = g.fl; if (g.lay == null) g.lay = g.fl;
-    if (g.sw != null) { g.op -= dt * 8; if (g.op <= 0) { g.op = 0; g.lay = g.sw; g.sw = null; } return false; }
+  const modX = (m, pid) => { const it = m.items.find((i) => i.k === 'p' && i.id === pid); return [S.inRoom(m, it ? it.x : 61, 0)[0], S.spot(m)[1] + 2]; };
+  // 走路：x、y 都是地板上的位置，ly＝目前畫在哪個深度。要穿過擋在身上的櫃子時，先淡出換到它的前面或後面再淡入
+  const crossing = (g) => { const a = Math.min(g.ly, g.y), b = Math.max(g.ly, g.y); return placed().some((o) => { if (o.t === 'rug') return false; const [x, y, z] = S.spot(o); return y > a && y <= b && Math.abs(g.x - x) < ((o.x != null ? S.prop(o.t).w * 0.8 : S.modW(o)) * z) / 2 + 8; }); };
+  function walk(g, x, y, dt, v = 62) {
+    if (g.ly == null) g.ly = g.y;
+    if (g.sw) { g.op -= dt * 8; if (g.op <= 0) { g.op = 0; g.ly = g.y; g.sw = false; } return false; }
     if (g.op < 1) g.op = Math.min(1, g.op + dt * 6);
-    const s = v * dt, vs = (v * 1.1 * dt) / S.RH, step = () => { g.step = (g.step || 0) + (dt * v) / 7; }, d = x - g.x;
-    if (g.fl !== fl) {
-      const k = fl > g.fl ? 1 : -1, to = g.fl + k, swap = (l) => { if (blocked(g.x, Math.max(g.fl, to))) g.sw = l; else g.lay = l; };
-      if (k < 0 && g.lay !== to) { swap(to); return false; }
-      step(); g.dir = Math.sign(d); if (Math.abs(to - g.r) > vs) { g.r += k * vs; if (Math.abs(d) > 4) g.x += Math.sign(d) * s * 0.45; return false; }
-      g.r = to; if (k > 0) swap(to); g.fl = to; return false;
-    }
-    if (g.r !== fl) { step(); g.r = Math.abs(fl - g.r) <= vs ? fl : g.r + Math.sign(fl - g.r) * vs; return false; }
-    if (Math.abs(d) <= s) { g.x = x; g.step = 0; return true; } step(); g.x += Math.sign(d) * s; g.dir = Math.sign(d); return false;
+    const dx = x - g.x, dy = y - g.y, d = Math.hypot(dx, dy), s = v * dt;
+    if (d <= s) { g.x = x; g.y = y; g.step = 0; } else { g.x += (dx / d) * s; g.y += (dy / d) * s; g.step = (g.step || 0) + (dt * v) / 7; g.dir = Math.sign(dx); }
+    if (g.ly !== g.y) { if (crossing(g)) { g.sw = true; return false; } g.ly = g.y; }
+    return d <= s;
   }
   function stepGuest(g, dt) {
     if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) g.say = null; return; }
     const a = g.q[0]; if (!a) { g.gone = true; return; }
-    if (a.go) { const m = S.by(st.mods, a.go.mod); if (!m || m.cell == null) { g.q.splice(0, 2); return; } const [x, f] = modX(m, a.go.pid); if (walk(g, S.clamp(x + 16, 20, 370), f, dt)) { g.q.shift(); g.wait = 0.9; g.say = '…'; } }
+    if (a.go) { const m = S.by(st.mods, a.go.mod); if (!m || m.cell == null) { g.q.splice(0, 2); return; } const [x, y] = modX(m, a.go.pid); if (walk(g, S.clamp(x + 16, 20, 370), y, dt)) { g.q.shift(); g.wait = 0.9; g.say = '…'; } }
     else if (a.visit) {
       g.q.shift(); const lv = st.lv, p = S.prod(st, a.visit.pid), before = p && p.stock, r = S.visit(st, g, a.visit.pid, rnd);
       g.say = r.say; g.wait = 1.7; if (r.buy) { snd('sale'); g.plus = '+' + r.price; g.pt = 1.6; }
       refreshTop(); live(); if (r.buy && (p.stock === 0 || before === 0)) U.redraw = true; if (lv !== st.lv) toast('店面升到 ' + st.lv + ' 級');
     } else if (a.ask) { // 不催：在店面等 40 秒，沒空理她就自己逛
-      if (!walk(g, 150, 2, dt)) return;
+      if (!walk(g, 150, 428, dt)) return;
       if (!g.asking) { g.asking = true; g.left = 40; g.say = '可以幫我挑嗎？'; snd('ok'); live(); }
       if (U.scr === 'shop') g.left -= dt / (st.speed || 1); if (g.left <= 0) { g.asking = false; g.say = null; g.q.shift(); live(); }
     } else if (a.say) { g.op = 1; g.say = a.say; g.wait = 2; g.q.shift(); }
-    else if (a.pay) { const c = st.mods.find((m) => m.t === 'counter' && m.cell != null); if (!g.bought || !c) { g.q.shift(); return; } const xy = S.cellXY(c.cell, 0); if (walk(g, xy[0] + 84, Math.floor(c.cell / 3), dt)) { g.q.shift(); g.say = '謝謝，我會再來'; g.wait = 1.1; } }
-    else if (g.leave) { g.r += (68 * dt) / S.RH; g.step += dt * 9; g.op -= dt * 2.4; if (g.op <= 0) { g.op = 0; g.q = []; g.gone = true; } } else if (walk(g, 195, 2, dt)) g.leave = true; // 從大門走出去
+    else if (a.pay) { const c = st.mods.find((m) => m.t === 'counter' && m.cell != null); if (!g.bought || !c) { g.q.shift(); return; } if (walk(g, S.inRoom(c, 84, 0)[0], S.spot(c)[1] + 2, dt)) { g.q.shift(); g.say = '謝謝，我會再來'; g.wait = 1.1; } }
+    else if (g.leave) { g.y += 68 * dt; g.ly = g.y; g.step += dt * 9; g.op -= dt * 2.4; if (g.op <= 0) { g.op = 0; g.q = []; g.gone = true; } } else if (walk(g, 195, 428, dt)) g.leave = true; // 從大門走出去
   }
   function drawGuest(g) {
-    const lay = g.lay == null ? g.fl : g.lay, root = $(`.ag[data-r="${lay}"]`); if (!root) return;
+    const root = $('#room'); if (!root) return; if (g.ly == null) g.ly = g.y;
     if (!g.el || !g.el.isConnected) { root.insertAdjacentHTML('beforeend', `<g><g class="b"><g transform="scale(${g.k || 0.345}) translate(-100 -248)">${S.doll(g.sp, g.wear)}</g></g><g class="t"></g></g>`); g.el = root.lastElementChild; g.last = null; if (g.ask) { g.el.setAttribute("data-a", "ask"); g.el.style.cursor = "pointer"; } }
-    if (g.el.parentNode !== root) root.append(g.el);
-    const y = y0 + (g.r == null ? g.fl : g.r) * S.RH + 140; g.el.setAttribute('transform', `translate(${g.x.toFixed(1)} ${(y + (g.dy || 0)).toFixed(1)})`); g.el.setAttribute('opacity', Math.max(0, g.op).toFixed(2));
+    depth(g.el, g.ly); if (g.sk !== g.k) { g.sk = g.k; g.el.firstElementChild.firstElementChild.setAttribute('transform', `scale(${g.k || 0.345}) translate(-100 -248)`); }
+    const y = y0 + g.y; g.el.setAttribute('transform', `translate(${g.x.toFixed(1)} ${(y + (g.dy || 0)).toFixed(1)})`); g.el.setAttribute('opacity', Math.max(0, g.op).toFixed(2));
     g.el.firstElementChild.setAttribute('transform', `rotate(${(g.step ? Math.sin(g.step) * 3 : Math.sin(performance.now() / 900 + g.x) * 0.7).toFixed(1)}) translate(0 ${(-Math.abs(Math.sin(g.step || 0)) * 2.4).toFixed(1)})`);
     const k = (g.say || '') + (g.pt > 0 ? g.plus : ''); if (k !== g.last) {
       g.last = k; const w = (g.say || '').length * 10.5 + 14, bx = S.clamp(-w / 2, 6 - g.x, 384 - g.x - w);
@@ -499,31 +524,31 @@
   const TIDY = { shelf: ['瓶身擦亮了。', '這層聞起來好舒服。', '標籤朝前，好了。'], rack: ['衣架排整齊了。', '這件今天特別好看。'], table: ['桌花再往左一點。', '這樣擺剛剛好。'], counter: ['今天的帳很清楚。', '緞帶還夠用。'], taster: ['試香紙補好了。'], acc: ['珍珠要輕輕放。'], window: ['櫥窗亮亮的。'], sofa: ['抱枕拍鬆了。'], flower: ['花換過水了。', '玫瑰開得正好。'] }, HI = ['歡迎光臨。', '慢慢看，不急。', '想試聞可以跟我說。', '今天穿得真好看。'];
   const CHAT = ['今天的花好香。', '等一下一起喝茶嗎？', '你這身好好看。', '剛剛那位客人笑了。', '晚一點換我顧櫃台。'];
   const pick = (l) => l[Math.floor(rnd() * l.length)];
-  function crewHome(id) { for (const m of st.mods) { const i = m.cell == null ? -1 : m.items.findIndex((q) => q.k === 'doll' && q.id === id); if (i >= 0) { const q = m.items[i]; return { m, i, x: S.cellXY(m.cell, 0)[0] + q.x, fl: Math.floor(m.cell / 3), dy: S.MODS[m.t].sh[q.sh][0] + (q.dy || 0) - 139, k: 0.372 * (q.s || 1) }; } } return null; }
+  function crewHome(id) { for (const m of st.mods) { const i = m.cell == null ? -1 : m.items.findIndex((q) => q.k === 'doll' && q.id === id); if (i >= 0) { const q = m.items[i]; const [x, y] = S.inRoom(m, q.x, S.MODS[m.t].sh[q.sh][0] + (q.dy || 0)), b = S.spot(m); return { m, i, x, y: b[1] + 2, dy: y - b[1] - 2, k: 0.372 * (q.s || 1) * b[2], k0: 0.372 * (q.s || 1) }; } } return null; }
   const crewItem = (h, on) => { const e = $(`.mod[data-m="${h.m.id}"] .it[data-i="${h.i}"]`); if (e) e.style.visibility = on ? '' : 'hidden'; };
   function crewPlan(c, h) {
-    const g = st.phase === 'open' && guests.filter((x) => x.op >= 1 && !x.ask && x.wait > 0)[0], goal = (o) => (o.q.length ? o.q[o.q.length - 1][1] : o.fl), busy = crew.filter((o) => o !== c && o.out).map(goal), all = st.mods.filter((m) => m.cell != null && !S.MODS[m.t].doll), free = all.filter((m) => !busy.includes(Math.floor(m.cell / 3))), ms = free.length ? free : all; c.q = []; // 分散在不同排，不擠在一起
-    if (g && !busy.includes(g.fl) && rnd() < 0.7) c.q.push([g.x + (g.x > 195 ? -40 : 40), g.fl, pick(HI)]);
-    for (let n = c.q.length ? 0 : 1 + Math.floor(rnd() * 2); n > 0 && ms.length; n--) { const m = ms.splice(Math.floor(rnd() * ms.length), 1)[0]; c.q.push([S.cellXY(m.cell, 0)[0] + (S.MODS[m.t].w === 2 ? 60 + rnd() * 130 : 40 + rnd() * 42), Math.floor(m.cell / 3), rnd() < 0.6 && TIDY[m.t] ? pick(TIDY[m.t]) : null]); }
-    const mate = crew.find((o) => o !== c && o.out && !o.q.length && o.fl === o.lay); if (mate && st.phase !== 'open' && rnd() < 0.2) c.q = [[mate.x + (mate.x > 195 ? -46 : 46), mate.fl, pick(CHAT)]];
-    c.q.forEach((a) => { const o = crew.find((e) => { const t = e.q.length ? e.q[e.q.length - 1] : [e.x, e.fl]; return e !== c && e.out && t[1] === a[1] && Math.abs(t[0] - a[0]) < 44; }); if (o) { const t = o.q.length ? o.q[o.q.length - 1][0] : o.x; a[0] = t > 195 ? t - 46 : t + 46; } });
+    const g = st.phase === 'open' && guests.filter((x) => x.op >= 1 && !x.ask && x.wait > 0)[0], goal = (o) => (o.q.length ? o.q[o.q.length - 1][1] : o.y), ys = crew.filter((o) => o !== c && o.out).map(goal), busy = (y) => ys.some((q) => Math.abs(q - y) < 60), all = st.mods.filter((m) => m.cell != null && !S.MODS[m.t].doll), free = all.filter((m) => !busy(S.spot(m)[1])), ms = free.length ? free : all; c.q = []; // 分散在不同排，不擠在一起
+    if (g && !busy(g.y) && rnd() < 0.7) c.q.push([g.x + (g.x > 195 ? -40 : 40), g.y, pick(HI)]);
+    for (let n = c.q.length ? 0 : 1 + Math.floor(rnd() * 2); n > 0 && ms.length; n--) { const m = ms.splice(Math.floor(rnd() * ms.length), 1)[0]; c.q.push([S.inRoom(m, S.MODS[m.t].w === 2 ? 60 + rnd() * 130 : 40 + rnd() * 42, 0)[0], S.spot(m)[1] + 2, rnd() < 0.6 && TIDY[m.t] ? pick(TIDY[m.t]) : null]); }
+    const mate = crew.find((o) => o !== c && o.out && !o.q.length && o.y === o.ly); if (mate && st.phase !== 'open' && rnd() < 0.2) c.q = [[mate.x + (mate.x > 195 ? -46 : 46), mate.y, pick(CHAT)]];
+    c.q.forEach((a) => { const o = crew.find((e) => { const t = e.q.length ? e.q[e.q.length - 1] : [e.x, e.y]; return e !== c && e.out && Math.abs(t[1] - a[1]) < 30 && Math.abs(t[0] - a[0]) < 44; }); if (o) { const t = o.q.length ? o.q[o.q.length - 1][0] : o.x; a[0] = t > 195 ? t - 46 : t + 46; } });
   }
   function stepCrew(dt) {
     if (U.edit || calm) { crew = []; return; }
     if (U.scr !== 'shop' || U.zoom || layer.innerHTML) return;
-    if (!$('.ag')) return;
+    if (!$('#room')) return;
     Object.keys(S.DOLLS).forEach((id, n) => { if (!crew.some((c) => c.id === id)) crew.push({ id, sp: S.DOLLS[id].sp, op: 1, q: [], rest: 1.2 + n * 3.5, wait: 0 }); });
     crew.forEach((c) => {
       const h = crewHome(c.id); if (!h) { if (c.el) c.el.remove(); c.el = null; c.out = false; c.rest = 3; return; }
-      c.wear = st.wear[c.id]; c.k = h.k;
+      c.wear = st.wear[c.id]; c.k = c.out && h.dy ? h.k0 + (h.k - h.k0) * S.clamp(c.dy / h.dy, 0, 1) : h.k; // 小櫃子上的娃娃走下來會變回一般大小
       if (!c.out) { c.rest -= dt; if (c.rest > 0 || crew.filter((x) => x.out).length > 1) return; // 娃娃角至少留一隻
-         crewPlan(c, h); if (!c.q.length) { c.rest = 5; return; } Object.assign(c, { out: true, trips: 2 + Math.floor(rnd() * 3), x: h.x, fl: h.fl, r: h.fl, lay: h.fl, sw: null, dy: h.dy, op: 1, step: 0, wait: 0, say: null }); }
+         crewPlan(c, h); if (!c.q.length) { c.rest = 5; return; } Object.assign(c, { out: true, trips: 2 + Math.floor(rnd() * 3), x: h.x, y: h.y, ly: h.y, sw: false, dy: h.dy, op: 1, step: 0, wait: 0, say: null }); }
       const a = c.q[0], down = (to) => { const d = to - c.dy; c.dy += Math.sign(d) * Math.min(Math.abs(d), 60 * dt); return c.dy === to; };
       if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) c.say = null; }
       else if (a) { if (down(0) && walk(c, S.clamp(a[0], 24, 366), a[1], dt, 40)) { c.q.shift(); c.say = a[2]; c.wait = 2.6 + rnd() * 2.4; c.idle = c.q.length ? 0 : 5 + rnd() * 9; } }
       else if (c.idle > 0) c.idle -= dt; // 做完就待在原地看店，不急著回去
       else if (c.trips-- > 0) crewPlan(c, h);
-      else if (walk(c, h.x, h.fl, dt, 40) && down(h.dy)) { c.out = false; c.rest = 6 + rnd() * 9; if (c.el) c.el.remove(); c.el = null; crewItem(h, true); return; }
+      else if (walk(c, h.x, h.y, dt, 40) && down(h.dy)) { c.out = false; c.rest = 6 + rnd() * 9; if (c.el) c.el.remove(); c.el = null; crewItem(h, true); return; }
       const was = c.el && c.el.isConnected; drawGuest(c); if (!was) { crewItem(h, false); c.el.setAttribute('data-a', 'crewpat'); c.el.setAttribute('data-v', c.id); c.el.style.cursor = 'pointer'; }
     });
   }
@@ -566,15 +591,19 @@
     },
     tkeep() { const n = S.needOf(T.ask); st.orders = st.orders.slice(-2); st.orders.push({ who: T.who, sp: T.g.sp, kind: n.kind, need: T.ask.need, text: n.text }); leaveAsk(); toast('記進委託了，做好再交給她'); },
     tno() { T.lines = T.ask.reg ? ['沒關係，我過兩天再來。你慢慢想。'] : ['好，我再逛逛。']; if (T.ask.reg) st.reg[T.ask.reg].next = st.day + 1; T.i = 0; T.end = '送她出門'; T.badge = ''; T.then = leaveAsk; talkBox(); }, tobook() { shut(); U.scr = 'book'; render(); news(); },
-    edit() { U.edit = true; U.sel = null; U.undo = []; U.etab = 'mod'; render(); toast('拖動櫃子就能互換位置，點一下可換色'); },
-    done() { U.edit = false; U.sel = null; save(true); render(); }, etab(v) { U.etab = v; render(); },
-    undo() { const j = U.undo.pop(), from = spots(); if (!j) return; const [m, w, f] = JSON.parse(j); m.forEach((x) => { const o = S.by(st.mods, x[0]); if (o) { o.cell = x[1]; o.c = x[2]; } }); st.mods.forEach((o) => { if (!m.some((x) => x[0] === o.id)) o.cell = null; }); st.wall = w; st.floor = f; save(); render(); glide(from); },
-    put(v) { const m = S.by(st.mods, +v), c = S.freeCell(st, S.MODS[m.t].w); if (c == null) return toast('沒有空格了，先把一個櫃子收進倉庫'); const from = spots(); snap(); m.cell = c; snd('drop'); save(); render(); glide(from); },
+    edit() { U.edit = true; U.sel = null; U.undo = []; U.etab = 'mod'; render(); toast('拖到哪就放哪，疊在別的櫃子上會互換'); },
+    done() { U.edit = false; U.sel = null; save(true); render(); }, etab(v) { U.etab = v; U.sel = null; render(); },
+    undo() { const j = U.undo.pop(), from = spots(); if (!j) return; const [m, w, f, pr] = JSON.parse(j); if (pr) st.props = pr; U.sel = null; m.forEach((x) => { const o = S.by(st.mods, x[0]); if (o) { S.store(o); o.cell = x[1]; o.c = x[2]; if (x[3] != null) { o.px = x[3]; o.py = x[4]; } o.z = x[5] || 1; } }); st.mods.forEach((o) => { if (!m.some((x) => x[0] === o.id)) S.store(o); }); st.wall = w; st.floor = f; save(); render(); glide(from); },
+    put(v) { const m = S.by(st.mods, +v), from = spots(); snap(); if (!S.putMod(st, m)) toast('放在店中間了，拖到喜歡的位置'); U.sel = m.id; snd('drop'); save(); render(); glide(from); },
+    pput(v) { if (st.props.length >= S.PROPMAX) return toast('花飾擺滿了，先收一件進倉庫'); const from = spots(); snap(); U.sel = S.putProp(st, v).id; snd('leaf'); save(); render(); glide(from); },
+    pbuy(v) { const d = S.prop(v); if (st.lv < d.lv) return toast(`店面 ${d.lv} 級開放`); if (st.money < d.price) return toast('錢還不夠'); if (st.props.length >= S.PROPMAX) return toast('花飾擺滿了，先收一件進倉庫'); ask(`買${d.name}，${money(d.price)}？`, '買', 'pbuyok', v); },
+    pbuyok(v) { shut(); const from = spots(), p = S.buyProp(st, v); if (!p) return; U.sel = p.id; snd('ok'); save(true); render(); glide(from); toast(S.prop(v).name + '放好了，可以拖到想要的位置'); },
+    pflip() { const o = thing(U.sel); if (!o) return; snap(); o.f = o.f ? 0 : 1; snd('page'); save(); render(); },
     buy(v) { const d = S.MODS[v]; if (st.lv < d.lv) return toast(`店面 ${d.lv} 級開放`); if (st.money < d.price) return toast('錢還不夠'); ask(`買${d.name}，${money(d.price)}？`, '買', 'buyok', v); },
-    buyok(v) { shut(); const m = S.buyMod(st, v); snd('ok'); save(true); render(); if (m) toast(m.cell == null ? '沒有空格，先放在倉庫' : S.MODS[v].name + '放好了，可以拖到想要的位置'); },
-    store() { const m = S.by(st.mods, U.sel); snap(); m.cell = null; U.sel = null; U.etab = 'mod'; save(); render(); }, mcol(v) { snap(); S.by(st.mods, U.sel).c = v; save(); render(); },
+    buyok(v) { shut(); const m = S.buyMod(st, v); snd('ok'); save(true); render(); if (m) { U.sel = m.id; render(); toast(S.MODS[v].name + '放好了，可以拖到想要的位置'); } },
+    store() { const m = thing(U.sel); if (!m) return; snap(); stash(m); U.sel = null; save(); render(); }, mcol(v) { snap(); S.by(st.mods, U.sel).c = v; save(); render(); },
     wall(v) { deal(S.WALLS[v], st.ownW, 'wall'); }, floor(v) { deal(S.FLOORS[v], st.ownF, 'floor'); },
-    znext(v) { U.zdir = +v; snd('page'); const l = st.mods.filter((m) => m.cell != null).sort((a, b) => a.cell - b.cell), i = l.findIndex((m) => m.id === U.zoom); U.zoom = l[(i + +v + l.length) % l.length].id; U.zi = -1; render(); zoomDraw(); },
+    znext(v) { U.zdir = +v; snd('page'); const l = st.mods.filter((m) => m.cell != null).sort((a, b) => { const p = S.spot(a), q = S.spot(b); return Math.abs(p[1] - q[1]) > 40 ? p[1] - q[1] : p[0] - q[0]; }), i = l.findIndex((m) => m.id === U.zoom); U.zoom = l[(i + +v + l.length) % l.length].id; U.zi = -1; render(); zoomDraw(); },
     zundo() { const j = U.zu.pop(); if (!j) return; const o = JSON.parse(j); st.mods.forEach((m) => { if (o.i[m.id]) m.items = o.i[m.id]; }); st.deco = o.d; st.money = o.m; U.zi = -1; save(); render(); zoomDraw(); },
     zdone() { U.zoom = null; U.zi = -1; U.zu = []; save(true); render(); }, ztab(v) { U.ztab = v; render(); zoomDraw(); },
     zadd(v, up) {
@@ -701,7 +730,7 @@
   document.addEventListener('wheel', (e) => { if (!U.zoom || U.zi < 0 || !e.target.closest('.zoom')) return; e.preventDefault(); const o = S.by(st.mods, U.zoom).items[U.zi]; setSize((o.s || 1) * (e.deltaY < 0 ? 1.06 : 0.94)); save(); }, { passive: false });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   let seen = ''; new ResizeObserver(() => { const k = app.clientWidth + 'x' + app.clientHeight; if (k === seen) return; seen = k; if (st && U.scr === 'shop' && !drag) drawShop(); }).observe(app);
-  function fix() { S.toHall(st); U.bloomed = S.toBloom(st); if (st.music == null) st.music = true; mv = st.money; ['deco', 'wear'].forEach((k) => (st[k] = st[k] || {})); ['looks', 'found', 'orders', 'ledger', 'seen'].forEach((k) => (st[k] = st[k] || [])); S.fillPaper(st, rnd); S.regToday(st); if (st.phase === 'closed') S.nextDay(st); if (st.phase === 'open' && !st.today) st.phase = 'prep'; }
+  function fix() { S.toHall(st); U.bloomed = S.toBloom(st); S.toFree(st); if (st.music == null) st.music = true; mv = st.money; ['deco', 'wear'].forEach((k) => (st[k] = st[k] || {})); ['looks', 'found', 'orders', 'ledger', 'seen'].forEach((k) => (st[k] = st[k] || [])); S.fillPaper(st, rnd); S.regToday(st); if (st.phase === 'closed') S.nextDay(st); if (st.phase === 'open' && !st.today) st.phase = 'prep'; }
   function bloomBox(aw) { box(`<h2>店裡開花了</h2>${showcase(S.floBig(Object.values(st.flo)[0]))}<p>花店老闆送來花藝角和兩盆花。<br>想自己插，就到「花藝」買花材。</p>${aw > 0 ? `<p>你不在時，店員賺了 ${money(aw)}。</p>` : ''}<div class="foot"><button class="pill" data-a="shut2">先看看店面</button><button class="pill p" data-a="go" data-v="flo">去插花</button></div>`); }
   let begin = () => {};
   const bar = (p) => { const b = $('.boot i'); if (b) b.style.setProperty('--w', Math.round(p * 100) + '%'); };

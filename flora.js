@@ -113,7 +113,6 @@
   const real = () => !!(S.has && S.has('garland') && S.has('x_mound'));
   S.bloomWall = (y0) => { if (!real()) return ''; const q = img('garland'); return S.ph.use(q, -6, y0 - 16, 402, 402 * (q.h / q.w)); };
   // 空著的格子放一盆落地花，店裡就不會空一塊
-  S.bloomCell = (c, x, y) => { if (!real()) return ''; const [n, w] = [['pillar', 84], ['hydpot', 82], ['topi', 74], ['bucket', 90]][c % 4]; return `<g pointer-events="none">${shade(x + 61, y + 137, w * 0.4) + at(n, x + 61, y + 138, w)}</g>`; };
   S.bloomDolls = () => (real() ? `<g pointer-events="none">${at('corner', 20, 62, 46) + at('corner', 226, 62, 46, ' scale(-1 1)') + at('mound', 24, 141, 50) + at('mound', 222, 141, 50, ' scale(-1 1)')}</g>` : '');
   S.bloomFront = (yb, H) => (real() && H - yb > 62 ? `<g pointer-events="none">${shade(46, yb + 45, 34) + at('crate', 44, yb + 48, 70) + shade(346, yb + 45, 30) + at('hydpot', 344, yb + 48, 62)}</g>` : '');
 })();

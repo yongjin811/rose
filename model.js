@@ -33,7 +33,7 @@
       },
       looks: [], found: [], orders: [], ledger: [], today: null, paper: null, next: null, seen: [], reg: null, total: { sold: 0, orders: 0 },
     };
-    if (S.toBloom) S.toBloom(st); return st;
+    if (S.toBloom) S.toBloom(st); if (S.toFree) S.toFree(st); return st;
   };
 
   // 店面改成一整間（12/24）：舊存檔的牆、地板合成一種；櫃子顏色還是最早的預設才換成新配色，自己換過的不動
@@ -129,7 +129,7 @@
   S.freeCell = (st, w) => { for (let c = 0; c < 9; c++) if (S.fits(c, w) && S.cellsOf(c, w).every((x) => !S.at(st, x))) return c; return null; };
   S.buyMod = function (st, t) {
     const d = S.MODS[t]; if (st.money < d.price || st.lv < d.lv) return null;
-    st.money -= d.price; const m = { id: st.nid++, t, cell: S.freeCell(st, d.w), c: 'pink', items: [] }; st.mods.push(m); return m;
+    st.money -= d.price; const m = { id: st.nid++, t, cell: null, c: 'pink', items: [] }; if (S.putMod) S.putMod(st, m); else m.cell = S.freeCell(st, d.w); st.mods.push(m); return m;
   };
   // 擺飾：買一個就能放一個；沒放出去的在倉庫
   S.decoLeft = (st, id) => st.deco[id] || 0;

@@ -6,6 +6,10 @@
   S.mat = (id) => by(S.MATS, id); S.style = (id) => by(S.STYLES, id); S.color = (id) => by(S.COLORS, id);
   S.need = (lv) => 20 + Math.round(40 * Math.pow(lv, 1.5));
   S.MAXLV = 20;
+  // 素材全部開放：等級不擋材料、款式、布料、櫃子、擺飾、花；風格、壁紙、地板直接擁有。改成 false 就回到照等級開放
+  S.OPEN = true;
+  S.L = (st) => (S.OPEN ? 99 : st.lv);
+  S.toOpen = (st) => { if (S.OPEN) { const all = (a) => a.map((x) => x.id); st.ownS = all(S.SKINS); st.ownW = all(S.WALLS); st.ownF = all(S.FLOORS); } };
 
   S.newGame = function () {
     const it = (k, id, x, sh, o) => Object.assign({ k, id, x, sh, s: 1 }, o);
@@ -128,7 +132,7 @@
   S.move = function (st, id, cell) { const p = S.planMove(st, id, cell); if (!p) return false; st.mods.forEach((m) => { if (p[m.id] != null) m.cell = p[m.id]; }); return true; };
   S.freeCell = (st, w) => { for (let c = 0; c < 9; c++) if (S.fits(c, w) && S.cellsOf(c, w).every((x) => !S.at(st, x))) return c; return null; };
   S.buyMod = function (st, t) {
-    const d = S.MODS[t]; if (st.money < d.price || st.lv < d.lv) return null;
+    const d = S.MODS[t]; if (st.money < d.price || S.L(st) < d.lv) return null;
     st.money -= d.price; const m = { id: st.nid++, t, cell: null, c: 'pink', items: [] }; if (S.putMod) S.putMod(st, m); else m.cell = S.freeCell(st, d.w); st.mods.push(m); return m;
   };
   // 擺飾：買一個就能放一個；沒放出去的在倉庫
@@ -252,6 +256,7 @@
   S.addXp = function (st, n) { st.xp += n; while (st.lv < S.MAXLV && st.xp >= S.need(st.lv)) { st.xp -= S.need(st.lv); st.lv++; (st.news = st.news || []).push(st.lv); } };
   S.unlocks = function (lv) {
     const l = [];
+    if (S.OPEN) return lv === 5 ? ['賣完時娃娃自動補貨'] : l;
     S.MATS.forEach((x) => x.lv === lv && l.push('材料 ' + x.name)); S.TYPES.forEach((x) => x.lv === lv && l.push(x.name));
     S.STYLES.forEach((x) => x.lv === lv && l.push(x.name)); S.FABRICS.forEach((x) => x.lv === lv && l.push(x.name + '布料'));
     Object.values(S.MODS).forEach((x) => x.lv === lv && l.push(x.name)); S.DECOS.forEach((x) => x.lv === lv && l.push(x.name));
@@ -262,10 +267,10 @@
   S.newOrder = function (st, rnd) {
     const pick = (a) => a[Math.floor(rnd() * a.length)], who = pick(S.GUESTS.filter((n) => !(st.orders || []).some((o) => o && o.who === n)));
     if (rnd() < 0.55) {
-      const mats = S.MATS.filter((x) => x.lv <= st.lv), a = pick(mats), axis = a.v.indexOf(Math.max(...a.v));
+      const mats = S.MATS.filter((x) => x.lv <= S.L(st)), a = pick(mats), axis = a.v.indexOf(Math.max(...a.v));
       return rnd() < 0.5 ? { who, kind: 'scent', axis, text: `想要一款聞起來很「${S.AXES[axis]}」的香氛。` } : { who, kind: 'scent', mat: a.id, text: `想要有「${a.name}」香味的香氛。` };
     }
-    const s = pick(S.STYLES.filter((x) => x.lv <= st.lv)), c = pick(S.COLORS);
+    const s = pick(S.STYLES.filter((x) => x.lv <= S.L(st))), c = pick(S.COLORS);
     return rnd() < 0.5 ? { who, kind: 'cloth', style: s.id, text: `想找一件「${s.name}」。` } : { who, kind: 'cloth', slot: s.slot, color: c.id, text: `想找${c.name}色的${by(S.SLOTS, s.slot).name}。` };
   };
   S.orderOk = function (o, p) {

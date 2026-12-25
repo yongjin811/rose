@@ -54,7 +54,7 @@
   // ── 大擺件 ──
   S.propLeft = (st, t) => (st.propOwn[t] || 0) - st.props.filter((p) => p.t === t).length;
   S.putProp = function (st, t) { const spots = [[195, 364], [195, 338], [96, 332], [300, 340], [195, 184], [66, 186], [326, 184]], q = t === 'rug' ? spots[0] : spots.slice(1).find((s) => st.props.every((p) => p.t === 'rug' || Math.hypot(p.x - s[0], p.y - s[1]) > 40)) || [195, 338], p = { id: st.nid++, t, x: q[0], y: q[1], s: 1 }; st.props.push(p); return p; };
-  S.buyProp = function (st, t) { const d = S.prop(t); if (st.lv < d.lv || st.money < d.price) return null; st.money -= d.price; st.propOwn[t] = (st.propOwn[t] || 0) + 1; return S.putProp(st, t); };
+  S.buyProp = function (st, t) { const d = S.prop(t); if (S.L(st) < d.lv || st.money < d.price) return null; st.money -= d.price; st.propOwn[t] = (st.propOwn[t] || 0) + 1; return S.putProp(st, t); };
   // 舊存檔：地毯和空格的落地花變成真的擺件，另外送一盆繡球、一叢玫瑰放倉庫
   S.toFree = function (st) {
     if (st.props) return; st.props = []; st.propOwn = { rug: 1 }; st.props.push({ id: st.nid++, t: 'rug', x: 195, y: 364, s: 1 });

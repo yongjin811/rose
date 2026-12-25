@@ -1,0 +1,123 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="古風換裝"><meta name="theme-color" content="#ece2cd"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../assets/h2/icon180.png"><title>古風換裝</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#ece2cd;color:#4a3a2e;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;max-width:520px;margin:auto;background:radial-gradient(80% 60% at 34% 40%,#faf4e7,#e7dac0)}
+#stage{position:absolute;left:0;top:0;bottom:0;right:138px}
+#p{position:absolute;left:50%;top:6px;height:calc(100% - 12px);aspect-ratio:700/1630;transform:translateX(-50%);filter:drop-shadow(0 8px 10px #5b40291f);opacity:0;transition:opacity .5s}
+#tip,#toast{position:absolute;left:8px;right:8px;text-align:center;font-size:12px;pointer-events:none;transition:opacity .6s}#tip{bottom:max(8px,env(safe-area-inset-bottom));opacity:.7}
+#toast{top:14px;opacity:0}#toast span{display:inline-block;padding:6px 14px;border-radius:16px;background:#4a3a2ee0;color:#fff6e6}
+#side{position:absolute;right:0;top:0;bottom:0;width:138px;padding:10px 8px max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;background:#fbf6eb;border-left:1px solid #dccaa6;box-shadow:-8px 0 18px #5b402912;z-index:2}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px 4px;flex:none}
+.tab{height:32px;border:1px solid #cdb78f;border-radius:16px;background:#fffaf0;font:inherit;font-size:15px;color:#6a5440;padding:0}.tab.on{background:#9c2f3d;color:#fff6e6;border-color:#9c2f3d}
+#list{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;scrollbar-width:none}#list::-webkit-scrollbar{display:none}
+.card{position:relative;height:98px;border:1px solid #dccaa6;border-radius:10px;background:#fffdf7;display:flex;align-items:flex-end;justify-content:center;padding:0 0 5px;transition:box-shadow .2s,background .2s,opacity .2s}
+.card img{position:absolute;left:3px;top:4px;width:calc(100% - 6px);height:68px;object-fit:contain;pointer-events:none}.card b{font-weight:400;font-size:11px;line-height:1;white-space:nowrap;letter-spacing:-.2px;pointer-events:none}
+.card.on{border-color:#b8873b;box-shadow:inset 0 0 0 1.5px #c9a054;background:#fff5df}.card.no{opacity:.4}
+#body{display:none;flex:1;flex-direction:column;gap:4px;font-size:13px;padding-top:6px}#body h4{margin:8px 0 0;font-weight:400;font-size:13px;text-align:center;color:#8a6f52}
+.t{position:relative;height:34px;margin:0 13px}.t:before{content:"";position:absolute;left:0;right:0;top:16px;height:2px;background:#a88d68}.t i{position:absolute;top:4px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#9c2f3d;border:3px solid #f7efdd;box-shadow:0 2px 5px #0003}
+.t u{position:absolute;top:13px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#a88d68}.lb{display:flex;justify-content:space-between;font-size:11px;color:#6a5440}
+#ghost{position:fixed;left:0;top:0;width:78px;height:88px;margin:-64px 0 0 -39px;object-fit:contain;pointer-events:none;opacity:0;transition:opacity .12s;filter:drop-shadow(0 6px 8px #0004);z-index:9}
+.iosapp #side{padding-top:38px}.iosapp #p{top:32px;height:calc(100% - 38px)}.iosapp #toast{top:42px}
+#sheet{display:grid;grid-template-columns:repeat(12,1fr);background:#efe6d3}#sheet canvas{width:100%}#sheet p{margin:0;font-size:10px;text-align:center;grid-column:span 3}
+</style><div id="app"><div id="stage"><canvas id="p" width="700" height="1630"></canvas><div id="toast"><span></span></div><div id="tip">拖到身上穿上　往外滑脫下　點臉換表情</div></div>
+<div id="side"><div id="tabs"></div><div id="list"></div><div id="body"><h4>身形</h4><div class="t" id="w"><u style="left:0"></u><u style="left:50%"></u><u style="left:100%"></u><i></i></div><div class="lb"><span>纖瘦</span><span>適中</span><span>勻稱</span></div><h4>身高</h4><div class="t" id="h"><i></i></div><div class="lb"><span>嬌小</span><span>高挑</span></div></div></div><img id="ghost" alt=""></div>
+<script>if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.standalone === true) document.documentElement.classList.add('iosapp');      // iPhone 加到主畫面：狀態列下方有一段模糊，最上面往下讓（跟小舖一樣）</script>
+<script src="warp.js?v=4e89591f"></script><script src="boxes.js?v=eb5f7449"></script><script src="people.js?v=fe9bb6dc"></script><script src="doll.js?v=191a13a8"></script><script>
+(async () => {
+  const D = H2, who = D.lin, X = DOLL, IT = D.items, CW = D.W * D.K, CH = D.H * D.K, $ = id => document.getElementById(id), p = $('p'), list = $('list'), ghost = $('ghost'), names = Object.keys(who.base[0]);
+  const gl = document.createElement('canvas'); gl.width = CW; gl.height = CH; const P = WARP.Painter(gl, D.W, D.H);
+  const arg = Object.fromEntries(decodeURIComponent(location.hash.slice(1)).split(';').filter(Boolean).map(s => s.split('=')));      // 檢查用：#wear=ao,mamian,low;tab=裙;w=2;h=1（不動存檔）
+  const KEY = 'h2.v1', fixed = Object.keys(arg).length > 0; let save = {}; try { save = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const FC = who.faces, fid = arg.face ?? save.face; X.face = Math.max(0, FC.findIndex((f, i) => f.id === fid || String(i) === fid));      // 臉：存檔記代號；#face=1 或 #face=b
+  if ('sheet' in arg) {      // 搭配檢查表：每種搭配畫三個身形（纖瘦矮、適中、勻稱高）
+    const has = k => IT[k], tops = [[], ['ru'], ['ao']], sk = [[], ['skirt'], ['mamian']], hairs = Object.keys(IT).filter(k => IT[k].slot === 'hair'), orn = Object.keys(IT).filter(k => X.art(k).startsWith('o_'));
+    let sets = arg.sheet ? arg.sheet.split(',').map(s => s.split('+')) : []; if (!sets.length) { let n = 0; for (const a of tops) for (const b of sk) for (const r of [0, 1]) for (const c of [0, 1]) { const hr = hairs[n % hairs.length]; sets.push([...a, ...b, ...(r ? ['robe'] : []), ...(c ? ['scarf'] : []), hr, ...orn.filter((k, j) => (n + j) % 3 === 0 && (!IT[k].hair || IT[k].hair.includes(hr)))]); n++; } }
+    sets = sets.map(s => s.filter(has)).filter((s, i, a) => a.findIndex(t => t.join() === s.join()) === i);
+    $('app').innerHTML = ''; $('app').style.maxWidth = 'none'; $('app').style.overflow = 'auto'; const s = document.createElement('div'); s.id = 'sheet'; $('app').append(s); await X.core(); await X.need(Object.keys(IT));
+    for (let i = 0; i < sets.length; i += 4) { for (const set of sets.slice(i, i + 4)) for (const [w, h] of [[0, -1], [1, 0], [2, 1]]) { const c = document.createElement('canvas'); c.width = 350; c.height = 815; P.draw(c, X.layers(Object.fromEntries(set.map(k => [k, 1])), [1, 0, 0]), who.base, w, h, D.M, who.shot); s.append(c); }
+      for (const set of sets.slice(i, i + 4)) { const t = document.createElement('p'); t.textContent = X.order(set).map(k => IT[k].name).join(' → ') || '中衣'; s.append(t); } }
+    document.title = 'done'; return;
+  }
+  const tw = { w: +(arg.w ?? save.w ?? 1), h: +(arg.h ?? save.h ?? 0), look: 0, wear: {}, face: X.face }, st = { w: tw.w, h: tw.h, look: who.looks.map((_, i) => +!i), wear: {} };
+  let tab = arg.tab || D.tabs[0], run = 0, back = 0, at = 0, pull = null, hair = null, ac = null, old = null; const idle = [];
+  const store = () => { if (!fixed) try { localStorage.setItem(KEY, JSON.stringify({ w: tw.w, h: tw.h, face: FC[tw.face].id, on: Object.keys(tw.wear).filter(k => tw.wear[k]) })); } catch (e) {} };
+  const chime = (f, v = .045, d = 0) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .65); } catch (e) {} };
+  let tt = 0; const toast = s => { $('toast').firstChild.textContent = s; $('toast').style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => $('toast').style.opacity = 0, 1800); };
+
+  // 畫面
+  const op = () => { const o = { ...st.wear }; if (pull && o[pull.id]) o[pull.id] *= 1 - .7 * pull.k; return o; };
+  const paint = () => { $('w').querySelector('i').style.left = tw.w / 2 * 100 + '%'; $('h').querySelector('i').style.left = (tw.h + 1) / 2 * 100 + '%'; P.draw(p, X.layers(op(), st.look, hair, old), who.base, st.w, st.h, D.M, who.shot); };
+  const near = (a, b, ms, dt) => Math.abs(b - a) > .01 ? a + (b - a) * (1 - Math.exp(-dt / ms)) : b;      // 照時間走，手機快慢都一樣久
+  const tick = now => {
+    const dt = Math.min(120, Math.max(1, now - at)); at = now; let busy = 0;
+    for (const k of ['w', 'h']) { st[k] = near(st[k], tw[k], 60, dt); busy |= st[k] !== tw[k]; }
+    for (const k in st.wear) { const to = tw.wear[k] || 0; st.wear[k] = near(st.wear[k], to, 85, dt); busy |= st.wear[k] !== to; if (!to && !st.wear[k]) { delete st.wear[k]; idle.push(k); while (idle.length > 6) X.drop(idle.shift(), P); } }
+    st.look = st.look.map((v, i) => { const n = near(v, +(i === tw.look), 80, dt); busy |= n !== +(i === tw.look); return n; });
+    if (old) { old.o = near(old.o, 0, 130, dt); if (old.o) busy = 1; else { old = null; X.sweep(P, Object.keys(st.wear).filter(k => IT[k].slot === 'hair').map(k => X.head(k))); } }      // 換臉：舊的臉慢慢淡掉
+    paint(); if (busy) requestAnimationFrame(tick); else run = 0;
+  };
+  const kick = () => { if (!run) { run = 1; at = performance.now(); requestAnimationFrame(tick); } }, look = (i, ms) => { clearTimeout(back); tw.look = i; kick(); if (ms) back = setTimeout(() => look(0), ms); };
+
+  // 穿、脫
+  const fits = id => !IT[id].hair || IT[id].hair.includes(hair), slot = id => IT[id].slot || id;
+  const put = async (id, quiet) => {
+    const it = IT[id]; if (!it) return;
+    if (!fits(id)) return toast(`${it.name}要配${IT[it.hair[0]].name}`);
+    const i = idle.indexOf(id); if (i >= 0) idle.splice(i, 1);
+    await X.need(id);
+    for (const k in tw.wear) if (k !== id && tw.wear[k] && (slot(k) === slot(id) || (it.no || []).includes(k) || (IT[k].no || []).includes(id))) tw.wear[k] = 0;      // 同一格只穿一件；位置會打架的也換下來
+    tw.wear[id] = 1; if (!(id in st.wear)) st.wear[id] = quiet ? 1 : 0;
+    if (it.slot === 'hair') { hair = id; for (const k in tw.wear) if (tw.wear[k] && !fits(k)) tw.wear[k] = 0; }      // 換髮型：配不上的頭飾收起來
+    if (!quiet) { look(1, 1500); chime(784); chime(1175, .03, .09); store(); cards(); kick(); }
+  };
+  const face = async i => {      // 換一張臉：髮型、頭飾、衣服都不動
+    if (i === tw.face || !FC[i]) return; tw.face = i; cards(); let h;
+    do { h = hair; await X.prep(i, h); } while (h !== hair);      // 載圖的時候又換了髮型，就再載一次
+    if (tw.face !== i) return;
+    old = { n: X.head(hair), o: 1 }; X.face = i; st.look = st.look.map((_, j) => +!j); list.dataset.t = ''; look(1, 1500); chime(659); chime(988, .03, .1); store(); cards(); kick();
+  };
+  const off = id => { if (!tw.wear[id] || IT[id].slot === 'hair') return; tw.wear[id] = 0; chime(523, .03); store(); cards(); kick(); };
+
+  // 衣櫃
+  const pic = k => IT[k] ? X.thumb(k) : 't_face_' + FC[k.slice(4)].pre, wear = k => IT[k] ? put(k) : face(+k.slice(4));
+  $('tabs').innerHTML = D.tabs.map(t => `<button class="tab" data-t="${t}">${t}</button>`).join('');
+  const cards = () => {
+    for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === tab);
+    const body = tab === '身'; list.style.display = body ? 'none' : 'grid'; $('body').style.display = body ? 'flex' : 'none'; if (body) return;
+    const ids = tab === '臉' ? FC.map((_, i) => 'face' + i) : Object.keys(IT).filter(k => IT[k].tab === tab).sort((a, b) => !fits(a) - !fits(b));      // 現在的髮型能戴的排前面（換分頁時才重排，不會在手指底下跳）
+    if (list.dataset.t !== tab) { list.dataset.t = tab; list.scrollTop = 0; list.innerHTML = ids.map(k => `<div class="card" data-id="${k}"><img src="${X.url(pic(k))}" alt=""><b>${IT[k] ? IT[k].name : FC[k.slice(4)].name}</b></div>`).join(''); }
+    for (const c of list.children) { const k = c.dataset.id; c.classList.toggle('on', IT[k] ? !!tw.wear[k] : +k.slice(4) === tw.face); c.classList.toggle('no', !!IT[k] && !fits(k)); }
+  };
+  $('tabs').onclick = e => { const t = e.target.dataset.t; if (t) { tab = t; cards(); } };
+  const float = (e, id, o = 1) => { if (ghost.dataset.id !== id) { ghost.dataset.id = id; ghost.src = X.url(pic(id)); } ghost.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; ghost.style.opacity = o; };
+  const onbody = e => { const r = p.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right - 4 && e.clientY > r.top && e.clientY < r.bottom; };
+  let cg = null;
+  list.onpointerdown = e => { const c = e.target.closest('.card'); if (c) { cg = { id: c.dataset.id, x: e.clientX, y: e.clientY, drag: 0 }; list.setPointerCapture(e.pointerId); } };      // 上下滑＝捲清單（瀏覽器接手，這邊會收到 cancel）；橫著拉＝拿起這一件
+  list.onpointermove = e => { if (!cg) return; const dx = e.clientX - cg.x, dy = e.clientY - cg.y; if (!cg.drag && Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy) * 1.2) cg.drag = 1; if (cg.drag) float(e, cg.id); };
+  list.onpointerup = e => { if (!cg) return; const g = cg; cg = null; ghost.style.opacity = 0; if (g.drag) { if (onbody(e)) wear(g.id); } else if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) (tw.wear[g.id] ? off : wear)(g.id); };      // 拖到身上＝穿；輕點＝穿上／脫下
+  list.onpointercancel = () => { cg = null; ghost.style.opacity = 0; };
+
+  // 身形、身高
+  for (const k of ['w', 'h']) { const t = $(k), mv = e => { const r = t.getBoundingClientRect(), v = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); tw[k] = k === 'w' ? Math.round(v * 2) : v * 2 - 1; kick(); };
+    t.onpointerdown = e => { t.setPointerCapture(e.pointerId); mv(e); }; t.onpointermove = e => e.buttons && mv(e); t.onpointerup = store; }
+
+  // 在人身上：按住一件往外滑＝脫下；點臉換表情
+  const where = e => {      // 手指的位置 → 原圖上的點（把變形倒推回去）
+    const r = p.getBoundingClientRect(), q = [(e.clientX - r.left) / r.width * D.W, (e.clientY - r.top) / r.height * D.H], m = WARP.mix(st.w), i = m[m.length - 1][1] >= .5 ? m[m.length - 1][0] : m[0][0];
+    const f = WARP.tps(names.map(n => who.shot[i][n]), WARP.target(who.base, names, st.w, st.h, D.M)), s = q.slice();
+    for (let n = 0; n < 6; n++) { const t = f(s[0], s[1]); s[0] += q[0] - t[0]; s[1] += q[1] - t[1]; }
+    return { i, x: s[0], y: s[1] };
+  };
+  let g = null; const drop = () => { g = null; pull = null; ghost.style.opacity = 0; kick(); };
+  p.onpointerdown = e => { p.setPointerCapture(e.pointerId); const q = where(e); g = { x: e.clientX, y: e.clientY, q, id: X.pick(st.wear, q.i, q.x, q.y), moved: 0 }; };
+  p.onpointermove = e => { if (!g) return; const d = Math.hypot(e.clientX - g.x, e.clientY - g.y); if (d > 12) g.moved = 1; if (g.id && g.moved) { pull = { id: g.id, k: Math.min(1, d / 90) }; float(e, g.id, .35 + .65 * pull.k); kick(); } };
+  p.onpointerup = e => { if (!g) return; const d = Math.hypot(e.clientX - g.x, e.clientY - g.y), q = g; if (q.id && q.moved && d > 60) { st.wear[q.id] *= 1 - .7 * pull.k; pull = null; off(q.id); } else if (!q.moved && q.q.y < D.M.neck) look((tw.look + 1) % who.looks.length); drop(); };
+  p.onpointercancel = drop;
+
+  await X.core(); const want = (arg.wear ? arg.wear.split(',') : save.on || D.first).filter(k => IT[k]), hr = want.find(k => IT[k].slot === 'hair') || Object.keys(IT).find(k => IT[k].slot === 'hair');
+  await put(hr, 1); for (const k of want) if (k !== hr) await put(k, 1);
+  p.width = CW; p.height = CH; cards(); paint(); p.style.opacity = 1; setTimeout(() => $('tip').style.opacity = 0, 6000);
+  window.GAME = { put, off, face, tw, st }; document.title = '古風換裝';
+  if (navigator.serviceWorker && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});      // 上網版跟小舖共用同一支快取程式（離線也能開）；本機沒有這個檔，略過
+})().catch(e => { document.getElementById('tip').textContent = '載入失敗：' + e.message; document.getElementById('tip').style.opacity = 1; });
+</script></html>

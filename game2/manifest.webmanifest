@@ -1,0 +1,1 @@
+{"name": "古風換裝", "short_name": "古風換裝", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#ece2cd", "theme_color": "#ece2cd", "lang": "zh-Hant", "icons": [{"src": "../assets/h2/icon180.png", "sizes": "180x180", "type": "image/png"}, {"src": "../assets/h2/icon512.png", "sizes": "512x512", "type": "image/png"}]}

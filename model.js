@@ -9,6 +9,12 @@
   // 素材全部開放：等級不擋材料、款式、布料、櫃子、擺飾、花；風格、壁紙、地板直接擁有。改成 false 就回到照等級開放
   S.OPEN = true;
   S.L = (st) => (S.OPEN ? 99 : st.lv);
+  // 後來加入的店員：預設穿搭（舊存檔沒有的補上，已經穿的不動）；上班＝擺在店裡的櫃子上，最多 S.CREW_MAX 位
+  const toWear = (s) => Object.fromEntries(s.split(' ').map((q) => { const [k, ...v] = q.split(':'); return [k, v]; }));
+  S.crewWear = () => ({ ke: toWear('hat:wreath:plain:mint dress:apron:flower:mint shoe:boots:plain:choco'), yu: toWear('top:tee:stripe:cream bottom:pants:plain:choco outer:cardigan:plain:choco shoe:boots:plain:choco'), bu: toWear('hat:beanie:plain:blue top:hoodie:plain:sky bottom:shorts:plain:blue shoe:boots:plain:choco'), tao: toWear('hat:bowband:plain:rose top:knit:plain:pink bottom:tutu:plain:rose shoe:ballet:plain:rose'), ma: toWear('hat:beret:plain:lav top:blouse:plain:white bottom:pleat:gingham:lav shoe:socks:plain:white') });
+  S.toCrew = (st) => { const w = S.crewWear(); st.wear = st.wear || {}; Object.keys(S.DOLLS).forEach((k) => { if (!st.wear[k]) st.wear[k] = w[k] || {}; }); };
+  S.onDuty = (st) => [...new Set(st.mods.flatMap((m) => m.items.filter((o) => o.k === 'doll').map((o) => o.id)))];
+  S.canDuty = (st, id) => { const on = S.onDuty(st); return on.includes(id) || on.length < S.CREW_MAX; };
   S.toOpen = (st) => { if (S.OPEN) { const all = (a) => a.map((x) => x.id); st.ownS = all(S.SKINS); st.ownW = all(S.WALLS); st.ownF = all(S.FLOORS); } };
 
   S.newGame = function () {
@@ -34,6 +40,7 @@
         mian: { dress: ['aline', 'plain', 'rose'], hat: ['bowband', 'plain', 'cream'], shoe: ['mary', 'plain', 'berry'] },
         li: { top: ['blouse', 'plain', 'white'], bottom: ['pleat', 'gingham', 'choco'], shoe: ['mary', 'plain', 'choco'] },
         pao: { top: ['knit', 'plain', 'cream'], bottom: ['shorts', 'plain', 'berry'], neck: ['scarf', 'gingham', 'rose'] },
+        ...S.crewWear(),
       },
       looks: [], found: [], orders: [], ledger: [], today: null, paper: null, next: null, seen: [], reg: null, total: { sold: 0, orders: 0 },
     };
@@ -156,7 +163,8 @@
     if (sh0 != null && order.includes(sh0)) { order.splice(order.indexOf(sh0), 1); order.unshift(sh0); }
     for (const i of order) {
       const [, x0, x1, mode] = d.sh[i], w = S.itemW(st, it, mode);
-      for (let x = x0 + w / 2 - 6; x <= x1 - w / 2 + 6; x += 2) {
+      const doll = it.k === 'doll'; // 店員站得比商品開：三位剛好站滿娃娃角（跟開店時的位置一樣），收回一位後換別人上得去
+      for (let x = doll ? x0 + 10 : x0 + w / 2 - 6; x <= (doll ? x1 - 8 : x1 - w / 2 + 6); x += 2) {
         if (mod.items.every((o) => o.sh !== i || Math.abs(o.x - x) >= (S.itemW(st, o, mode) + w) / 2 - 2)) { const n = Object.assign({ s: 1 }, it, { x, sh: i }); mod.items.push(n); return n; }
       }
     }

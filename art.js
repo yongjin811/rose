@@ -97,6 +97,7 @@
   const SP = {
     lamb: { fur: '#fff3e4', k: '#d9b3a4', in: '#ffd0d6', paw: '#f7bcc6' }, squirrel: { fur: '#f7b98f', k: '#b97350', in: '#ffdcc4', paw: '#f7b98f' }, panda: { fur: '#c97c6b', k: '#8a4a45', in: '#fff1e6', paw: '#8a5550' },
     cat: { fur: '#fff', k: '#cbb3bd', in: '#ffc9d4', paw: '#fff' }, bear: { fur: '#d8ab84', k: '#96684a', in: '#f6d9bd', paw: '#d8ab84' }, bunny: { fur: '#f7eee9', k: '#c9aaa4', in: '#ffc9d4', paw: '#f7eee9' }, pup: { fur: '#e9d3bd', k: '#a67f63', in: '#b88a6a', paw: '#e9d3bd' }, mouse: { fur: '#d7d0dc', k: '#94879f', in: '#ffc9d4', paw: '#d7d0dc' },
+    fawn: { fur: '#d9a676', k: '#9a6a48', in: '#f7dcc8', paw: '#f3e3d0', as: 'pup' }, koala: { fur: '#c2c4cc', k: '#84879a', in: '#f3e6ea', paw: '#c2c4cc', as: 'bear' }, duck: { fur: '#f7e3a1', k: '#c9a655', in: '#f9c98a', paw: '#f3b469', as: 'cat' }, piglet: { fur: '#f6cfd3', k: '#c98f9b', in: '#f2aebb', paw: '#f6cfd3', as: 'bear' }, hamster: { fur: '#fbf1e2', k: '#c9a98a', in: '#f8cfd2', paw: '#fbf1e2', as: 'bear' },
     an: { fur: '#c3c4cd', k: '#7d7f8d', in: '#f0cdd2', paw: '#f3eee9', as: 'cat' }, man: { fur: '#f6efe6', k: '#b8a493', in: '#eec9c8', paw: '#f6efe6', as: 'bunny' },
   };
   S.SPECIES = ['cat', 'bear', 'bunny', 'pup'];

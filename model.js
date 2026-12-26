@@ -56,22 +56,33 @@
 
   // ── 商品 ──
   // 比例乘上香氣強度：很強的香材加一點就會搶味道
+  // 一瓶香水：mats 香材、r 各佔幾成（合計 10）、t 各在哪一段（0 前 1 中 2 後）。舊的三種香材那種沒有 t＝[0, 1, 2]
+  const tierOf = (mats, t) => t || mats.map((_, i) => i);
+  S.inTier = (m, k) => m.note === k || m.also === k;
+  // 調香檯的草稿（每段主香材 mats、第二種 x、每段幾成 r）→ 一瓶香水的寫法；同一段兩種香材各佔一半
+  S.flat = function (c) {
+    const o = { mats: [], r: [], t: [] };
+    for (let k = 0; k < 3; k++) { const ids = [c.mats[k], c.x && c.x[k]].filter(Boolean); ids.forEach((id) => { o.mats.push(id); o.r.push(c.r[k] / ids.length); o.t.push(k); }); }
+    return o;
+  };
   const weigh = (mats, r) => r.map((x, k) => (mats[k] ? x * S.mat(mats[k]).str : 0));
   S.feel = function (mats, r) {
     const w = weigh(mats, r), sum = w.reduce((a, b) => a + b, 0) || 1;
     return S.AXES.map((_, i) => mats.reduce((a, id, k) => a + (id ? S.mat(id).v[i] * w[k] / sum : 0), 0));
   };
   // 平衡：三個香階都落在常見比例，且沒有太強的香材過量
-  S.balance = function (mats, r) {
-    if (r[0] + r[1] + r[2] !== 10) return { ok: false, tip: '' };
-    for (let k = 0; k < 3; k++) {
-      const [a, b] = S.IDEAL[k];
-      if (r[k] < a) return { ok: false, tip: ['前調少一點，開場會比較平淡', '中調偏少，主角不夠明顯', '沒有足夠後調，香味很快散掉'][k] };
-      if (r[k] > b) return { ok: false, tip: ['前調偏多，香味散得比較快', '中調偏多，層次會變少', '後調偏多，聞起來比較厚重'][k] };
+  S.balance = function (mats, r, t) {
+    t = tierOf(mats, t); const sum = [0, 0, 0]; mats.forEach((id, i) => { if (id) sum[t[i]] += r[i]; });
+    if (Math.abs(sum[0] + sum[1] + sum[2] - 10) > 0.01) return { ok: false, tip: '' };
+    const noTop = !mats.some((id, i) => id && t[i] === 0), ideal = noTop ? S.IDEAL0 : S.IDEAL;
+    for (let k = noTop ? 1 : 0; k < 3; k++) {
+      const [a, b] = ideal[k];
+      if (sum[k] < a) return { ok: false, tip: ['前調少一點，開場會比較平淡', '中調偏少，主角不夠明顯', '沒有足夠後調，香味很快散掉'][k] };
+      if (sum[k] > b) return { ok: false, tip: ['前調偏多，香味散得比較快', '中調偏多，層次會變少', '後調偏多，聞起來比較厚重'][k] };
     }
-    const k = mats.findIndex((id, i) => id && S.mat(id).str >= 1.5 && r[i] > [2, 4, 1][i]);
+    const k = mats.findIndex((id, i) => id && S.mat(id).str >= 1.5 && r[i] > [2, 4, 1][t[i]]);
     if (k >= 0) return { ok: false, tip: S.mat(mats[k]).name + '味道很強，少一點更好' };
-    return { ok: true, tip: '比例平衡，層次很漂亮' };
+    return { ok: true, tip: noTop ? '沒有前調，一開始就是主角，安靜而直接' : '比例平衡，層次很漂亮' };
   };
   S.family = function (mats, r) {
     const w = weigh(mats, r), f = {};
@@ -79,10 +90,10 @@
     return Object.keys(f).sort((a, b) => f[b] - f[a]).slice(0, 2).join('') + '調';
   };
   S.topAxes = (f) => f.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => x[1]);
-  S.recipeOf = (mats, r) => (r.every((x) => x >= 1) && S.RECIPES.find((q) => q.t === mats[0] && q.m === mats[1] && q.b === mats[2])) || null;
+  S.recipeOf = (mats, r, t) => (mats.length === 3 && (!t || t.join() === '0,1,2') && r.every((x) => x >= 1) && S.RECIPES.find((q) => q.t === mats[0] && q.m === mats[1] && q.b === mats[2])) || null;
   const round10 = (v) => Math.max(10, Math.round(v / 10) * 10);
   S.mkScent = function (o) {
-    const t = by(S.TYPES, o.type), rec = S.recipeOf(o.mats, o.r), bal = S.balance(o.mats, o.r).ok;
+    const t = by(S.TYPES, o.type), rec = S.recipeOf(o.mats, o.r, o.t), bal = S.balance(o.mats, o.r, o.t).ok;
     const cost = Math.round(o.mats.reduce((a, id) => a + 6 + S.mat(id).lv, 0) + t.cost * 0.8);
     return Object.assign({ kind: 'scent', price: 0, stock: 0, ad: 0, on: true, hist: [], cost, base: round10(cost * 2.9 * (0.6 + 0.4 * t.k) * (rec ? 1.2 : 1) * (bal ? 1.15 : 1)) }, o);
   };
@@ -103,7 +114,7 @@
     const p = o.kind === 'scent' ? S.mkScent(o) : S.mkCloth(o);
     p.id = st.nid++; st.prods.push(p); S.make(st, p);
     let rec = null;
-    if (p.kind === 'scent') { const q = S.recipeOf(p.mats, p.r); if (q && !st.found.includes(q.name)) { st.found.push(q.name); S.addXp(st, 25); rec = q; } }
+    if (p.kind === 'scent') { const q = S.recipeOf(p.mats, p.r, p.t); if (q && !st.found.includes(q.name)) { st.found.push(q.name); S.addXp(st, 25); rec = q; } }
     return { p, rec };
   };
   S.removeProduct = function (st, id) { st.prods = st.prods.filter((p) => p.id !== id); st.mods.forEach((m) => (m.items = m.items.filter((i) => !(i.k === 'p' && i.id === id)))); };
@@ -199,7 +210,7 @@
   S.newGuest = function (rnd) { return { axis: Math.floor(rnd() * 6), tag: Math.floor(rnd() * 4), cloth: rnd() < 0.5, rich: rnd(), bought: 0 }; };
   S.chance = function (st, g, p, mods) {
     let c = 0.2 + Math.max(0, ...mods.map((m) => S.MODS[m.t].bonus));
-    if (p.kind === 'scent') { const f = S.feel(p.mats, p.r); c += S.topAxes(f).includes(g.axis) ? 0.26 : f[g.axis] < 0.4 ? -0.1 : 0.04; if (S.recipeOf(p.mats, p.r)) c += 0.05; if (S.balance(p.mats, p.r).ok) c += 0.05; if (g.cloth) c -= 0.06; }
+    if (p.kind === 'scent') { const f = S.feel(p.mats, p.r); c += S.topAxes(f).includes(g.axis) ? 0.26 : f[g.axis] < 0.4 ? -0.1 : 0.04; if (S.recipeOf(p.mats, p.r, p.t)) c += 0.05; if (S.balance(p.mats, p.r, p.t).ok) c += 0.05; if (g.cloth) c -= 0.06; }
     else { c += S.style(p.style).tag === g.tag ? 0.24 : 0; if (!g.cloth) c -= 0.06; if (Object.values(st.wear).some((w) => Object.values(w).some((x) => x && x[0] === p.style))) c += 0.12; }
     c += [0, 0.12, -0.14 + g.rich * 0.1][p.price] + (p.ad > 0 ? 0.2 : 0) + S.mood(st, p) - g.bought * 0.3;
     return clamp(c, 0.03, 0.95);

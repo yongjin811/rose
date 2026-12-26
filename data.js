@@ -10,6 +10,10 @@
   S.NOTES = ['前調', '中調', '後調'];
   S.NOTE_INFO = ['一噴就聞到，約 15 分鐘散去', '前調散去後的主角，約 2～4 小時', '最慢出現、留最久，讓香味定下來'];
   S.IDEAL = [[2, 4], [3, 6], [1, 3]]; // 常見比例：前調 2～4 成、中調 3～6 成、後調 1～3 成
+  S.IDEAL0 = [[0, 0], [5, 8], [2, 5]]; // 不放前調（單一花香那一類）：中調 5～8 成、後調 2～5 成
+  S.TIER_MAX = 2; // 一段最多放幾種香材
+  // 揮發速度介於兩段之間的香材，現實裡兩邊都有人用：值＝另一個可以放的位置
+  S.ALSO = { lavender: 0, neroli: 0, pepper: 1, ylang: 2, osmanthus: 2, iris: 2 };
   S.MATS = [
     m('orange', '甜橙', 0, 1, '精油', '柑橘', 1, '#ffb35c', 'fruit', [2, 2, 0, 0, 3, 0], '冷壓果皮取得，明亮帶甜'),
     m('lemon', '檸檬', 0, 1, '精油', '柑橘', 1, '#ffe066', 'lemon', [0, 4, 0, 0, 3, 0], '冷壓果皮取得，清爽但散得快'),
@@ -49,6 +53,7 @@
     m('oakmoss', '橡木苔', 2, 7, '原精', '苔蘚', 1.5, '#7f8f6a', 'leaf', [0, 1, 0, 3, 0, 4], '西普香調的靈魂，像潮濕的森林，少量就夠'),
     m('cashmere', '喀什米爾木', 2, 4, '合成', '木質', 1, '#d9c7b8', 'cloud', [1, 0, 4, 2, 0, 1], '像毛衣一樣溫暖的木質麝香，實驗室製作'),
   ];
+  S.MATS.forEach((x) => { if (S.ALSO[x.id] != null) x.also = S.ALSO[x.id]; });
   S.RECIPES = [
     ['lemon', 'neroli', 'musk', '古龍水'], ['bergamot', 'lavender', 'tonka', '馥奇香調'], ['bergamot', 'jasmine', 'patchouli', '西普香調'],
     ['orange', 'jasmine', 'vanilla', '橙花布丁'], ['peach', 'sakura', 'musk', '初戀信箋'], ['peach', 'rose', 'vanilla', '午後蜜桃塔'],

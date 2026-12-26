@@ -3,7 +3,7 @@
   const S = window.S, $ = (q, r = document) => r.querySelector(q), esc = S.esc, rnd = Math.random;
   const app = $('#app'), layer = $('#layer');
   let st, U = { scr: 'shop', edit: false, etab: 'mod', fl: 0, sel: null, undo: [], zu: [], zoom: null, zi: -1, ztab: 'p', doll: 'mian', slot: 'dress' }, guests = [], crew = [], spawnT = 0, y0 = 38, cloud = false, failCloud = false;
-  const freshCraft = () => ({ step: 0, note: 0, mats: [null, null, null], r: [0, 0, 0], stir: 0, ang: 0, type: 'perfume', bottle: 0, cap: 1, ribbon: 'rose', label: 1, name: '', price: 0 });
+  const freshCraft = () => ({ step: 0, note: 0, mats: [null, null, null], x: [null, null, null], seen: null, r: [0, 0, 0], stir: 0, ang: 0, type: 'perfume', bottle: 0, cap: 1, ribbon: 'rose', label: 1, name: '', price: 0 });
   let C = freshCraft(), W = { slot: 'dress', w: ['aline', 'plain', 'rose'], name: '', price: 0 };
   const save = (now) => { if (!S.save(st, now)) toast('這台裝置存不了進度，請到設定複製備份碼'); };
   const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
@@ -227,21 +227,27 @@
   // ── 調香 ──
   const STEP = ['選香材', '調和', '裝瓶', '命名上架'];
   function craftView() {
-    const c = C, total = c.r.reduce((a, b) => a + b, 0), all = c.mats.every(Boolean);
+    const c = C, total = c.r.reduce((a, b) => a + b, 0), all = !!(c.mats[1] && c.mats[2]); // 中調、後調一定要有；前調可以不放
+    const in2 = (i) => [c.mats[i], c.x[i]].filter(Boolean), two = (ids) => (ids.length < 2 ? S.matSvg(ids[0]) : `<svg viewBox="0 0 72 40" aria-hidden="true">${ids.map((id, k) => `<g transform="translate(${k * 34} 1) scale(.95)">${S.matSvg(id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`).join('')}</svg>`); // 上面三格：兩種並排
+    const names = (ids) => ids.map((id) => S.mat(id).name).join('＋'), inner = (id) => S.matSvg(id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    const pair = (ids) => (ids.length < 2 ? S.matSvg(ids[0]) : `<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(0 0) scale(.68)">${inner(ids[0])}</g><g transform="translate(13 13) scale(.68)">${inner(ids[1])}</g></svg>`); // 調和那一列：兩種香材疊成一格
+    const brief = (ids) => (names(ids).length <= 7 ? names(ids) : ids.map((id) => S.mat(id).name).sort((a, b) => a.length - b.length)[0] + '等2種');
     let b = '', ok = false;
     if (c.step === 0) {
-      const cur = c.mats[c.note] && S.mat(c.mats[c.note]); ok = all;
-      b = `<div class="pad"><div class="grid g3">${[0, 1, 2].map((i) => chip('note', i, c.mats[i] ? S.matSvg(c.mats[i]) : '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#d9a6ad" stroke-dasharray="4 3"/></svg>', S.NOTES[i] + (c.mats[i] ? '　' + S.mat(c.mats[i]).name : ''), { on: c.note === i })).join('')}</div>
+      const mine = in2(c.note), cid = mine.includes(c.seen) ? c.seen : mine[mine.length - 1], cur = cid && S.mat(cid); ok = all;
+      const lab = (i) => { const ids = in2(i); return !ids.length ? S.NOTES[i] + (i ? '' : '　可不放') : ids.length === 1 ? S.NOTES[i] + '　' + names(ids) : names(ids).length <= 8 ? names(ids) : S.NOTES[i] + '　2 種'; };
+      b = `<div class="pad"><div class="grid g3">${[0, 1, 2].map((i) => chip('note', i, in2(i).length ? two(in2(i)) : '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#d9a6ad" stroke-dasharray="4 3"/></svg>', lab(i), { on: c.note === i })).join('')}</div>
         <h3>${S.NOTES[c.note]}<small>${S.NOTE_INFO[c.note]}</small></h3>
-        <div class="grid g4 tall">${S.MATS.filter((m) => m.note === c.note).map((m) => chip('mat', m.id, S.matSvg(m.id), S.L(st) < m.lv ? 'Lv ' + m.lv : m.name, { on: c.mats[c.note] === m.id, off: S.L(st) < m.lv })).join('')}</div>
-        <h3>${cur ? cur.name + '<small>' + cur.kind + '．' + cur.fam + '</small>' : '香材介紹'}</h3><div class="info">${cur ? cur.info : '點一種香材，看它從哪裡來、聞起來像什麼。'}</div></div>`;
+        <div class="grid g5 tall">${S.MATS.filter((m) => S.inTier(m, c.note)).sort((a, b) => (a.note !== c.note) - (b.note !== c.note)).map((m) => chip('mat', m.id, S.matSvg(m.id), S.L(st) < m.lv ? 'Lv ' + m.lv : m.name, { on: mine.includes(m.id), off: S.L(st) < m.lv })).join('')}</div>
+        <h3>${cur ? cur.name + '<small>' + cur.kind + '．' + cur.fam + (cur.also != null ? '．' + S.NOTES[Math.min(cur.note, cur.also)] + '或' + S.NOTES[Math.max(cur.note, cur.also)] + '都能放' : '') + '</small>' : '香材介紹'}</h3><div class="info">${cur ? cur.info : '每一段可以放一到兩種香材，再點一次就拿掉。' + (c.note ? '' : '前調可以不放。')}</div></div>`;
     } else if (c.step === 1) {
       ok = total === 10 && c.stir >= 100;
-      const rows = [2, 1, 0].map((i) => { const m = S.mat(c.mats[i]); return `<div class="drop">${S.matSvg(m.id)}<span>${m.name}<small>${S.NOTES[i]}　建議 ${S.IDEAL[i][0]}～${S.IDEAL[i][1]} 成</small></span><input type="range" class="sl" data-i="${i}" min="0" max="10" step="1" value="${c.r[i]}" style="--c:${m.color};--p:${c.r[i] * 10}%" aria-label="${m.name}比例"><b id="rb${i}">${c.r[i]} 成</b></div>`; }).join('');
+      const ideal = c.mats[0] ? S.IDEAL : S.IDEAL0;
+      const rows = [2, 1, 0].map((i) => { if (!c.mats[i]) return `<div class="drop" style="opacity:.55"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="none" stroke="#d9a6ad" stroke-dasharray="4 3"/></svg><span>不放${S.NOTES[i]}<small>一開始就聞到中調</small></span><i></i><b></b></div>`; const ids = in2(i), m = S.mat(ids[0]); return `<div class="drop">${pair(ids)}<span>${brief(ids)}<small>${S.NOTES[i]}　建議 ${ideal[i][0]}～${ideal[i][1]} 成</small></span><input type="range" class="sl" data-i="${i}" min="0" max="10" step="1" value="${c.r[i]}" style="--c:${m.color};--p:${c.r[i] * 10}%" aria-label="${names(ids)}比例"><b id="rb${i}">${c.r[i]} 成</b></div>`; }).join('');
       b = `<div class="flask" id="flask">${flask()}</div><div class="pad" style="padding-top:0"><div class="info" style="text-align:center" id="tip">${mixTip()}</div>${rows}
         <div class="ax" id="ax">${axes()}</div></div>`;
     } else if (c.step === 2) {
-      ok = true; const t = S.by(S.TYPES, c.type), spray = c.type === 'perfume' || c.type === 'edp', o = (extra) => Object.assign({ kind: 'scent' }, c, extra);
+      ok = true; const t = S.by(S.TYPES, c.type), spray = c.type === 'perfume' || c.type === 'edp', o = (extra) => Object.assign({ kind: 'scent' }, c, S.flat(c), extra);
       const vw = (x) => S.prodSvg(o(x));
       b = `<div class="flask" style="height:150px">${S.prodSvg(o())}</div><div class="pad" style="padding-top:0"><div class="grid g5">${S.TYPES.map((x) => chip('type', x.id, '', x.name, { on: c.type === x.id, off: S.L(st) < x.lv, sub: S.L(st) < x.lv ? 'Lv ' + x.lv : '香料 ' + x.oil + '%' })).join('').replace(/class="chip/g, 'style="height:44px;justify-content:center" class="chip')}</div>
         <h3>${t.name}<small>${t.info}</small></h3>
@@ -249,19 +255,19 @@
         <h3>緞帶</h3><div class="sws" style="padding:4px" data-k="rb">${S.COLORS.map((q) => `<button class="sw ${c.ribbon === q.id ? 'on' : ''}" data-a="ribbon" data-v="${q.id}" aria-label="${q.name}" style="background:${q.hex}"></button>`).join('')}</div>
         <h3>標籤</h3><div class="seg">${S.LABELS.map((n, i) => `<button data-a="label" data-v="${i}" class="${c.label === i ? 'on' : ''}" style="font-size:13px">${n}</button>`).join('')}</div></div>`;
     } else {
-      ok = true; const p = S.mkScent(Object.assign({}, c)), t = S.by(S.TYPES, c.type), oil = (t.ml * t.oil) / 100;
+      ok = true; const f = S.flat(c), p = S.mkScent(Object.assign({}, c, f)), t = S.by(S.TYPES, c.type), oil = (t.ml * t.oil) / 100;
       b = `<div class="flask" style="height:130px">${S.prodSvg(p)}</div><div class="pad" style="padding-top:0"><h3>名字</h3><input type="text" id="nm" maxlength="12" value="${esc(c.name)}" aria-label="商品名稱">
-        <h3>每份 ${t.ml} ml 的配方<small>${S.family(c.mats, c.r)}</small></h3><div style="font-size:14px;line-height:1.6">${[2, 1, 0].map((i) => `${S.mat(c.mats[i]).name} ${((oil * c.r[i]) / 10).toFixed(1)} ml`).join('、')}<br>${t.mix} ${(t.ml - oil).toFixed(1)} ml（香料共 ${t.oil}%）</div>
+        <h3>每份 ${t.ml} ml 的配方<small>${S.family(f.mats, f.r)}</small></h3><div style="font-size:14px;line-height:1.6">${f.mats.map((id, i) => `<span style="white-space:nowrap">${S.mat(id).name} ${((oil * f.r[i]) / 10).toFixed(1)} ml</span>`).reverse().join('、')}<br>${t.mix} ${(t.ml - oil).toFixed(1)} ml（香料共 ${t.oil}%）</div>
         <h3>定價<small>每份成本 ${money(p.cost)}</small></h3>${priceSeg(p, c.price, 'cprice')}</div>`;
     }
-    const p4 = c.step === 3 && S.mkScent(Object.assign({}, c));
+    const p4 = c.step === 3 && S.mkScent(Object.assign({}, c, S.flat(c)));
     return `<div class="steps">${STEP.map((s, i) => `<i class="${c.step === i ? 'on' : ''}">${s}</i>`).join('')}</div>${b}<div class="foot"><button class="pill" data-a="cback" ${c.step ? '' : 'disabled'}>上一步</button><button class="pill p" data-a="cnext" ${ok ? '' : 'disabled'}>${c.step === 3 ? '做 6 份　' + money(S.batchCost(p4)) : '下一步'}</button></div>`;
   }
   function mixTip() {
-    const c = C, left = 10 - c.r.reduce((a, b) => a + b, 0), bal = S.balance(c.mats, c.r);
-    return left ? `滑動滴入香料：先後調定底，再中調，最後前調<br>還差 ${left} 成` : c.stir < 100 ? '在量杯上畫圈，把香料攪勻<br>' + bal.tip : S.family(c.mats, c.r) + '<br>' + bal.tip;
+    const c = C, f = S.flat(c), left = 10 - c.r.reduce((a, b) => a + b, 0), bal = S.balance(f.mats, f.r, f.t);
+    return left ? `滑動滴入香料：先後調定底，再中調，最後前調<br>還差 ${left} 成` : c.stir < 100 ? '在量杯上畫圈，把香料攪勻<br>' + bal.tip : S.family(f.mats, f.r) + '<br>' + bal.tip;
   }
-  const axes = () => { const f = S.feel(C.mats, C.r), any = C.r.some(Boolean); return S.AXES.map((a, i) => `<span>${a}<div><i style="width:${any ? Math.min(100, f[i] * 28) : 0}%;background:${S.AXIS_COLOR[i]}"></i></div></span>`).join(''); };
+  const axes = () => { const q = S.flat(C), f = S.feel(q.mats, q.r), any = C.r.some(Boolean); return S.AXES.map((a, i) => `<span>${a}<div><i style="width:${any ? Math.min(100, f[i] * 28) : 0}%;background:${S.AXIS_COLOR[i]}"></i></div></span>`).join(''); };
   // 滑桿：滿 10 成就滑不動，要先把別的調少
   function pour(el) {
     const i = +el.dataset.i, rest = 10 - C.r.reduce((a, b, k) => a + (k === i ? 0 : b), 0), v = Math.min(+el.value, rest);
@@ -271,7 +277,7 @@
   }
   const priceSeg = (p, cur, a) => `<div class="seg">${[1, 0, 2].map((i) => `<button data-a="${a}" data-v="${i}" class="${cur === i ? 'on' : ''}">${['剛好', '親民', '精品'][i]}<br>${money(S.priceOf(Object.assign({}, p, { price: i })))}</button>`).join('')}</div>`;
   function flask() {
-    const c = C, total = c.r.reduce((a, b) => a + b, 0), col = S.scentColor(c.mats, c.r), h = total * 8.6, y = 122 - h, a = c.ang, done = c.stir / 100;
+    const c = C, fl = S.flat(c), total = c.r.reduce((a, b) => a + b, 0), col = S.scentColor(fl.mats, fl.r), h = total * 8.6, y = 122 - h, a = c.ang, done = c.stir / 100;
     let sw = ''; for (let i = 0; i < 5; i++) { const q = a + i * 1.26; sw += `<ellipse cx="${100 + Math.cos(q) * 26}" cy="${122 - h / 2 + Math.sin(q) * h * 0.24}" rx="${10 - done * 6}" ry="${4 - done * 2}" fill="${i % 2 ? '#fff' : S.dk(col, 0.2)}" opacity="${0.55 * (1 - done) + 0.1}"/>`; }
     if (S.has && S.has('beaker')) { // 霧玻璃量杯：液體用「相乘」疊上去，看起來在杯子裡
       const l = 68.4, r = 137.4, m = (l + r) / 2, R = (r - l) / 2, ty = 121 - total * 9.2;
@@ -623,12 +629,19 @@
       U.zi = m.items.length - 1; if (!up) snd(matSnd(m.items[U.zi])); save(); render(); zoomDraw(); if (!up) settle();
     },
     zdel() { const m = S.by(st.mods, U.zoom), o = m.items[U.zi]; if (!o) return; m.items.splice(U.zi, 1); U.zi = -1; fing.clear(); if (o.k === 'd') st.deco[o.id] = S.decoLeft(st, o.id) + 1; snd('drop'); toast(o.k === 'f' ? '收回花架，可以再拿出來放' : o.k === 'd' ? '收回倉庫，可以再拿出來放' : '從這個櫃子收回'); render(); },
-    note(v) { C.note = +v; render(); }, mat(v) { const m = S.mat(v); if (S.L(st) < m.lv) return toast(`店面 ${m.lv} 級開放`); C.mats[C.note] = v; C.r = [0, 0, 0]; C.stir = 0; snd('tap'); render(); },
+    note(v) { C.note = +v; render(); }, mat(v) {
+      const m = S.mat(v), k = C.note; if (S.L(st) < m.lv) return toast(`店面 ${m.lv} 級開放`);
+      const drop = (i) => { if (C.x[i] === v) C.x[i] = null; else if (C.mats[i] === v) { C.mats[i] = C.x[i]; C.x[i] = null; } };
+      if (C.mats[k] === v || C.x[k] === v) drop(k); // 再點一次＝拿掉
+      else if (C.mats[k] && C.x[k]) return toast(`一段最多 ${S.TIER_MAX} 種，先點掉一種`);
+      else { [0, 1, 2].forEach(drop); if (C.mats[k]) C.x[k] = v; else C.mats[k] = v; } // 跨段香材換位置：先從另一段拿走
+      C.seen = v; C.r = [0, 0, 0]; C.stir = 0; snd('tap'); render();
+    },
     type(v) { const t = S.by(S.TYPES, v); if (S.L(st) < t.lv) return toast(`店面 ${t.lv} 級開放`); C.type = v; render(); }, bottle(v) { C.bottle = +v; snd('glass'); render(); }, cap(v) { C.cap = +v; snd('glass'); render(); }, ribbon(v) { C.ribbon = v; snd('cloth'); render(); }, label(v) { C.label = +v; render(); }, cprice(v) { C.price = +v; render(); },
     cback() { C.step--; render(); },
     cnext() {
-      if (C.step < 3) { C.step++; keep.x = 0; if (C.step === 3 && !C.name) { const r = S.recipeOf(C.mats, C.r); C.name = r ? r.name : S.mat(C.mats[1]).name + S.mat(C.mats[2]).name; } snd('ok'); return render(); }
-      const o = { kind: 'scent', name: C.name.trim() || '無題', mats: C.mats, r: C.r, type: C.type, bottle: C.bottle, cap: C.cap, ribbon: C.ribbon, label: C.label, price: C.price };
+      if (C.step < 3) { C.step++; keep.x = 0; if (C.step === 3 && !C.name) { const f = S.flat(C), r = S.recipeOf(f.mats, f.r, f.t); C.name = r ? r.name : S.mat(C.mats[1]).name + S.mat(C.mats[2]).name; } snd('ok'); return render(); }
+      const fl = S.flat(C), o = { kind: 'scent', name: C.name.trim() || '無題', mats: fl.mats, r: fl.r, t: fl.t, type: C.type, bottle: C.bottle, cap: C.cap, ribbon: C.ribbon, label: C.label, price: C.price };
       made(S.addProduct(st, o)); C = freshCraft();
     },
     slot(v) { if (U.scr === 'sew') { if (W.slot !== v) { W.slot = v; W.w = [S.STYLES.find((s) => s.slot === v && s.lv <= S.L(st)) ? S.STYLES.find((s) => s.slot === v && s.lv <= S.L(st)).id : S.STYLES.find((s) => s.slot === v).id, W.w[1], W.w[2]]; } } else U.slot = v; render(); },
@@ -740,7 +753,7 @@
   const showcase = (svg) => `<div class="show"><i class="ry"></i><i class="pd"></i>${svg}${glint(12)}</div>`;
   function made(r) {
     const m = S.autoPlace(st, r.p.id); save(true); snd('up'); render();
-    const bal = r.p.kind === 'scent' ? `<p class="fam">${S.family(r.p.mats, r.p.r)}</p><p>${S.balance(r.p.mats, r.p.r).tip}</p>` : '';
+    const bal = r.p.kind === 'scent' ? `<p class="fam">${S.family(r.p.mats, r.p.r)}</p><p>${S.balance(r.p.mats, r.p.r, r.p.t).tip}</p>` : '';
     box(`<h2>${esc(r.p.name)}</h2>${showcase(S.prodSvg(r.p))}${r.rec ? `<p style="color:var(--deep)">發現配方「${r.rec.name}」！</p>` : ''}${bal}<p>${m ? '已放到' + S.MODS[m.t].name + '，可以再調整位置' : '櫃子滿了，請到店面挪個位置'}</p><div class="foot"><button class="pill" data-a="shut2">再做一款</button>${m ? `<button class="pill p" data-a="place" data-v="${m.id}">去擺放</button>` : '<button class="pill p" data-a="go" data-v="shop">回店面</button>'}</div>`);
   }
   document.addEventListener('click', (e) => {

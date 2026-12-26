@@ -453,7 +453,7 @@
       <p style="font-size:13px">${cloud ? '進度存在你的帳號，手機和電腦共用。' : failCloud ? '目前連不到雲端，進度先存在這台裝置。' : '進度存在這台裝置。'}</p><div class="foot"><button class="pill" data-a="reset">重新開始</button><button class="pill p" data-a="setok">完成</button></div>`);
   }
   function helpBox() {
-    box(`<h2>歡迎來到香氛衣舍</h2><div style="text-align:left;line-height:1.75"><p>這間店交給你了。</p><p><b>店面</b>：點櫃子放大，用手指拖曳、雙指縮放來擺設。長按櫃子就能搬動，拖到哪就放哪，疊在別的櫃子上會互換。「佈置」裡還有地毯和落地花。</p><p><b>調香、裁縫</b>：做出自己的香氛和衣服。</p><p><b>花藝</b>：買花材，把花拖進瓶裡，插好擺進店裡，客人會多一點。</p><p><b>衣櫃</b>：幫八位店員穿搭，選三位到店裡上班（放大櫃子後的「店員」）。店員穿的款式會比較好賣。</p><p><b>開店後</b>：到帳本看哪個好賣，決定多做、廣告或下架。</p></div><div class="foot"><button class="pill p" data-a="shut2">開始</button></div>`);
+    box(`<h2>歡迎來到香氛衣舍</h2><div style="text-align:left;line-height:1.75"><p>這間店交給你了。</p><p><b>店面</b>：點櫃子放大，用手指拖曳、雙指縮放來擺設。長按櫃子就能搬動，拖到哪就放哪，疊在別的櫃子上會互換。「佈置」裡還有地毯和落地花。</p><p><b>調香、裁縫</b>：做出自己的香氛和衣服。</p><p><b>花藝</b>：買花材，把花拖進瓶裡，插好擺進店裡，客人會多一點。</p><p><b>衣櫃</b>：幫十位店員穿搭，選三位到店裡上班（放大櫃子後的「店員」）。店員穿的款式會比較好賣。</p><p><b>開店後</b>：到帳本看哪個好賣，決定多做、廣告或下架。</p></div><div class="foot"><button class="pill p" data-a="shut2">開始</button></div>`);
   }
   function news() {
     if (!st.news || !st.news.length) return false;

@@ -97,7 +97,7 @@
   const SP = {
     lamb: { fur: '#fff3e4', k: '#d9b3a4', in: '#ffd0d6', paw: '#f7bcc6' }, squirrel: { fur: '#f7b98f', k: '#b97350', in: '#ffdcc4', paw: '#f7b98f' }, panda: { fur: '#c97c6b', k: '#8a4a45', in: '#fff1e6', paw: '#8a5550' },
     cat: { fur: '#fff', k: '#cbb3bd', in: '#ffc9d4', paw: '#fff' }, bear: { fur: '#d8ab84', k: '#96684a', in: '#f6d9bd', paw: '#d8ab84' }, bunny: { fur: '#f7eee9', k: '#c9aaa4', in: '#ffc9d4', paw: '#f7eee9' }, pup: { fur: '#e9d3bd', k: '#a67f63', in: '#b88a6a', paw: '#e9d3bd' }, mouse: { fur: '#d7d0dc', k: '#94879f', in: '#ffc9d4', paw: '#d7d0dc' },
-    fawn: { fur: '#d9a676', k: '#9a6a48', in: '#f7dcc8', paw: '#f3e3d0', as: 'pup' }, koala: { fur: '#c2c4cc', k: '#84879a', in: '#f3e6ea', paw: '#c2c4cc', as: 'bear' }, duck: { fur: '#f7e3a1', k: '#c9a655', in: '#f9c98a', paw: '#f3b469', as: 'cat' }, piglet: { fur: '#f6cfd3', k: '#c98f9b', in: '#f2aebb', paw: '#f6cfd3', as: 'bear' }, hamster: { fur: '#fbf1e2', k: '#c9a98a', in: '#f8cfd2', paw: '#fbf1e2', as: 'bear' },
+    fawn: { fur: '#d9a676', k: '#9a6a48', in: '#f7dcc8', paw: '#f3e3d0', as: 'pup' }, koala: { fur: '#c2c4cc', k: '#84879a', in: '#f3e6ea', paw: '#c2c4cc', as: 'bear' }, duck: { fur: '#f7e3a1', k: '#c9a655', in: '#f9c98a', paw: '#f3b469', as: 'cat' }, piglet: { fur: '#f6cfd3', k: '#c98f9b', in: '#f2aebb', paw: '#f6cfd3', as: 'bear' }, kitten: { fur: '#f6efe6', k: '#b8a595', in: '#f3c9cf', paw: '#ffffff', as: 'cat' }, puppy: { fur: '#d9bfa0', k: '#a88868', in: '#e8cdb6', paw: '#d9bfa0', as: 'pup' }, hamster: { fur: '#fbf1e2', k: '#c9a98a', in: '#f8cfd2', paw: '#fbf1e2', as: 'bear' },
     an: { fur: '#c3c4cd', k: '#7d7f8d', in: '#f0cdd2', paw: '#f3eee9', as: 'cat' }, man: { fur: '#f6efe6', k: '#b8a493', in: '#eec9c8', paw: '#f6efe6', as: 'bunny' },
   };
   S.SPECIES = ['cat', 'bear', 'bunny', 'pup'];
@@ -333,6 +333,12 @@
       mist: () => E(44, 26, 13, 13, '#f6e8d4', '#b9a48a', 1) + [32, 40, 48, 56].map((y, i) => P(`M${8 + i * 4} ${y}Q24 ${y - 4} 40 ${y}T${74 - i * 3} ${y}`, 0, '#a9a3a8', 2)).join(''),
       cool: () => P('M40 8Q56 22 50 42Q46 52 40 54Q34 52 30 42Q24 22 40 8Z', '#c98a5e', '#8a5a3a', 1.4) + P('M40 12V64M40 26L48 21M40 26L32 21M40 36L49 31M40 36L31 31M40 45L46 41M40 45L34 41', 0, '#8a5a3a', 1.1),
       cloud: () => cl(48, 26, 0.8, '#eee9e6') + cl(34, 40, 1, '#fbf8f4'),
+      clear: () => P('M12 56Q40 14 68 56', 0, '#e6a9ad', 2.2) + P('M17 56Q40 21 63 56', 0, '#f0cf8e', 2.2) + P('M22 56Q40 28 58 56', 0, '#a9c7b4', 2.2) + cl(20, 52, 0.55, '#fbf8f4') + cl(62, 52, 0.5, '#fbf8f4'),
+      hot: () => ray + E(40, 34, 17, 17, '#f6c98a', '#b9783a', 1.4) + P('M10 60Q16 56 22 60T34 60M46 60Q52 56 58 60T70 60', 0, '#d99a6a', 1.6),
+      shower: () => G('translate(14 -6) scale(.62)', ray + E(40, 34, 15, 15, '#f3d9a0', '#b98a4a', 1.4)) + cl(36, 30, 0.95, '#dcdde3') + [0, 1, 2, 3].map((i) => P(`M${22 + i * 9} ${46 + (i % 2) * 4}l-3 9`, 0, '#7f93a8', 1.6)).join(''),
+      snow: () => cl(40, 24, 1, '#eef0f4') + [[20, 46], [32, 54], [44, 46], [56, 54], [64, 44], [26, 60], [50, 62]].map(([x, y]) => P(`M${x - 3} ${y}H${x + 3}M${x} ${y - 3}V${y + 3}M${x - 2} ${y - 2}L${x + 2} ${y + 2}M${x + 2} ${y - 2}L${x - 2} ${y + 2}`, 0, '#9fb3c6', 1.1)).join(''),
+      warm: () => G('translate(-10 -8) scale(.8)', ray + E(40, 34, 15, 15, '#f3d9a0', '#b98a4a', 1.4)) + P('M52 62Q52 50 58 44', 0, '#8fae8a', 1.8) + flower(60, 40, 8, '#e6b3b8') + flower(44, 54, 5.5, '#f1d9c0') + P('M52 56Q46 54 44 58', 0, '#8fae8a', 1.6),
+      gale: () => P('M6 22H40Q52 22 50 13Q48 7 41 10M6 34H58Q70 35 68 44Q65 50 58 46M12 46H36Q46 47 44 55Q42 59 37 57', 0, '#8a9a92', 2) + P('M62 18Q70 14 74 20Q70 26 62 22Z', '#c98a5e', '#8a5a3a', 1) + P('M22 58Q28 54 32 59Q28 64 22 61Z', '#d9a66a', '#8a5a3a', 1),
     }[id];
     return `<svg viewBox="0 0 80 68" aria-hidden="true">${a()}</svg>`;
   };

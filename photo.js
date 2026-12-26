@@ -115,9 +115,11 @@
   S.tucked = (w) => S.canTuck(w) && (w.top[3] == null ? w.top[0] === 'blouse' : +w.top[3] === 1);
   const HEAD = 'M-40 -20H260V97H156.2A75 48.75 0 0 1 43.8 97H-40Z';
   const tuckPath = (y) => `M-40 -20H260V280H-40ZM76 ${y + 11}H68Q61.5 ${y + 10} 60 ${y + 2}L58 158L50 167V205H150V167L142 158L140 ${y + 2}Q138.5 ${y + 10} 132 ${y + 11}Z`; // 腰側收圓，袖子留在外面
+  // 娃娃本體：自己一張圖的直接用；跟別人合在一張大圖的先切成自己一張（手機上從大圖裡取一塊放大會整隻不見）
+  const body = (sp) => { const n = 'd_' + sp, a = S.ATLAS[n], m = IMG[a[0]]; return a[3] > m.naturalWidth * 0.8 ? plain(n) : reg('b-' + sp, () => wrap(cut(n))); };
   // 圖層：[圖, x, y, w, h, 裁切]
   function layers(sp, wear) {
-    const w = wear || {}, F = S.FITS, L = [], me = plain('d_' + sp), f = F.doll[sp], put = (v, cl) => { if (!v || !F.w[v[0]] || !S.has('v_' + v[0])) return; const z = dyed('v_' + v[0], v[2], v[1]), [x, y, b] = F.w[v[0]]; L.push([z, x, y, b, (z.h / z.w) * b, cl]); };
+    const w = wear || {}, F = S.FITS, L = [], me = body(sp), f = F.doll[sp], put = (v, cl) => { if (!v || !F.w[v[0]] || !S.has('v_' + v[0])) return; const z = dyed('v_' + v[0], v[2], v[1]), [x, y, b] = F.w[v[0]]; L.push([z, x, y, b, (z.h / z.w) * b, cl]); };
     const doll = (cl) => L.push([me, f[0], f[1], f[2], (me.h / me.w) * f[2], cl]);
     doll(); put(w.shoe);
     const IN = w.outer ? 'in' : ''; // 外面有外套：裡面的袖子收進去，不會從肩膀露出來
